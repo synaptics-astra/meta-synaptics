@@ -50,5 +50,20 @@ python () {
     d.setVar("KERNEL_DANGLING_FEATURES_WARN_ONLY","1")
 }
 
+python () {
+    import datetime
+    import time
+    epoch = int(time.time())
+    revision = d.getVar("SYNA_SDK_REVISION") or ""
+    if revision:
+        timestamp = revision.split("_")[-1]
+        dt = datetime.datetime.strptime(timestamp, "%Y%m%d%H%M")
+        epoch = int(dt.timestamp())
+        bb.note("SOURCE_DATE_EPOCH forced from SYNA_SDK_REVISION (%s): %s" % (revision, epoch))
+    else:
+        bb.note("SOURCE_DATE_EPOCH set to current local time: %s" % epoch)
+    d.setVar("SOURCE_DATE_EPOCH", str(epoch))
+}
+
 COMPATIBLE_MACHINE = "syna"
 PACKAGE_ARCH = "${MACHINE_ARCH}"
