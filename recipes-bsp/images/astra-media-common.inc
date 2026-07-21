@@ -178,10 +178,7 @@ IMAGE_INSTALL:append = "${@bb.utils.contains('DISTRO_FEATURES', 'smp', ' synasdk
 
 # swupdate related packages, need 11M
 # swupdate dependend on systemd
-PACKAGE_EXCLUDE:sl2619nand += " swupdate swupdate-client swupdate-progress swupdate-tools swupdate-tools-hawkbit swupdate-tools-ipc swu-conf \
-  openssh openssh-sshd openssh-scp util-linux-lsblk udev-extraconf chrony rescue-support"
-
-PACKAGE_EXCLUDE:sl2615nand += " swupdate swupdate-client swupdate-progress swupdate-tools swupdate-tools-hawkbit swupdate-tools-ipc swu-conf \
+PACKAGE_EXCLUDE:slxnand += " swupdate swupdate-client swupdate-progress swupdate-tools swupdate-tools-hawkbit swupdate-tools-ipc swu-conf \
   openssh openssh-sshd openssh-scp util-linux-lsblk udev-extraconf chrony rescue-support"
 
 TOOLCHAIN_TARGET_TASK:append = " synasdk-synap-runtime-staticdev kernel-devsrc"
@@ -210,9 +207,11 @@ LICENSE = "MIT"
 
 inherit_defer ${@bb.utils.contains('DISTRO_FEATURES', 'selinux', 'selinux-image', 'core-image', d)}
 
+ASTRA_BOOT_TYPE:slxusb = "slxusb"
+
 python () {
-    machine = d.getVar('MACHINE')
-    if machine == 'sl2619usb' or machine == 'sl1620usb' or machine == 'sl1640usb' or machine == 'sl1680usb':
+    astra_boot_type = d.getVar('ASTRA_BOOT_TYPE')
+    if astra_boot_type == 'slxusb':
         bb.build.deltask('do_rootfs', d)
         bb.build.deltask('do_image', d)
 }

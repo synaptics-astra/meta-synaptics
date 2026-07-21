@@ -60,10 +60,7 @@ EARLY_SYNA_TA:append = " \
 "
 EXTRA_OEMAKE += " CFG_TEE_CORE_LOG_LEVEL=1 "
 EARLY_TA_CFG = " CFG_EARLY_TA=y EARLY_TA_PATHS="${EARLY_SYNA_TA}""
-EARLY_TA_CFG:sl1680spi = ""
-EARLY_TA_CFG:sl1620spi = ""
-EARLY_TA_CFG:sl1640spi = ""
-EARLY_TA_CFG:sl2619xspi = ""
+EARLY_TA_CFG:slxspi = ""
 EXTRA_OEMAKE += "${EARLY_TA_CFG}"
 
 do_install:append() {

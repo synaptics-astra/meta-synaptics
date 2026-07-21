@@ -6,7 +6,7 @@ PR = "r0"
 
 inherit systemd update-rc.d
 
-COMPATIBLE_MACHINE = "platypus|dolphin|myna2|klamath"
+COMPATIBLE_MACHINE = "syna"
 
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 

@@ -20,14 +20,8 @@ LINUX_VERSION_EXTENSION = ""
 KERNEL_DEVICETREE = "${SYNA_KERNEL_DTS_FILE}  \
                      ${SYNA_KERNEL_DTBO_FILE} \
                      "
-KERNEL_DEVICETREE:sl2619nand:append = " ${SYNA_KERNEL_RESCUE_DTS_FILE} \
-                                        ${SYNA_KERNEL_DTS_FILE}"
-
-KERNEL_DEVICETREE:sl2615nand:append = " ${SYNA_KERNEL_RESCUE_DTS_FILE} \
-                                        ${SYNA_KERNEL_DTS_FILE}"
-
-KERNEL_DEVICETREE:sl2611nand:append = " ${SYNA_KERNEL_RESCUE_DTS_FILE} \
-                                        ${SYNA_KERNEL_DTS_FILE}"
+KERNEL_DEVICETREE:slxnand:append = " ${SYNA_KERNEL_RESCUE_DTS_FILE} \
+                                     ${SYNA_KERNEL_DTS_FILE}"
 
 KERNEL_DTC_FLAGS += "-@"
 
@@ -44,17 +38,9 @@ DEPENDS:append:syna = " \
 CMDLINE_EMMC_BOOT = "net.ifnames=0 console=ttyS0,115200 rootwait rootfstype=ext4"
 CMDLINE_EARLY_BOOT = "shell earlycon console=ttyS0,115200 rootwait rootfstype=ext4"
 CMDLINE_NAND_BOOT = "console=ttyS0,115200 ro rootfstype=ubifs ubi.mtd=rootfs root=/dev/ubi0_0 rootwait"
-CMDLINE_EMMC_BOOT:sl1620usb = "${CMDLINE_EARLY_BOOT}"
-CMDLINE_EMMC_BOOT:sl1640usb = "${CMDLINE_EARLY_BOOT}"
-CMDLINE_EMMC_BOOT:sl1680usb = "${CMDLINE_EARLY_BOOT}"
-CMDLINE_EMMC_BOOT:sl2619usb = "${CMDLINE_EARLY_BOOT}"
-CMDLINE_EMMC_BOOT:sl1680spi = "${CMDLINE_EARLY_BOOT}"
-CMDLINE_EMMC_BOOT:sl1620spi = "${CMDLINE_EARLY_BOOT}"
-CMDLINE_EMMC_BOOT:sl1640spi = "${CMDLINE_EARLY_BOOT}"
-CMDLINE_EMMC_BOOT:sl2619xspi = "${CMDLINE_EARLY_BOOT}"
-CMDLINE_EMMC_BOOT:sl2611nand = "${CMDLINE_NAND_BOOT}"
-CMDLINE_EMMC_BOOT:sl2615nand = "${CMDLINE_NAND_BOOT}"
-CMDLINE_EMMC_BOOT:sl2619nand = "${CMDLINE_NAND_BOOT}"
+CMDLINE_EMMC_BOOT:slxusb = "${CMDLINE_EARLY_BOOT}"
+CMDLINE_EMMC_BOOT:slxspi = "${CMDLINE_EARLY_BOOT}"
+CMDLINE_EMMC_BOOT:slxnand = "${CMDLINE_NAND_BOOT}"
 CMDLINE_EMMC_BOOT:append = "${@bb.utils.contains('KGDB_ENABLE', '1', ' kgdboc=ttyS0,115200', '', d)}"
 CMDLINE_EMMC_BOOT:append = "${@bb.utils.contains('KGDB_WAIT', '1', ' kgdbwait', '', d)}"
 

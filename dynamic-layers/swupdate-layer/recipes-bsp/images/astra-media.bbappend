@@ -20,10 +20,7 @@ IMAGE_INSTALL:append = " \
 IMAGE_INSTALL:append = "${@' astra-rescue e2fsprogs-mke2fs' if d.getVar('ENABLE_RESCUE_MODE') == '1' else ''}"
 do_image[depends] += "${@bb.utils.contains('ENABLE_RESCUE_MODE', '1', 'swupdate-image:do_image_complete', '', d)}"
 
-IMAGE_INSTALL:remove:sl1620usb = "${SWUPDATE_INSTALL}"
-IMAGE_INSTALL:remove:sl1640usb = "${SWUPDATE_INSTALL}"
-IMAGE_INSTALL:remove:sl1680usb = "${SWUPDATE_INSTALL}"
-IMAGE_INSTALL:remove:sl2619usb = "${SWUPDATE_INSTALL}"
+IMAGE_INSTALL:remove:slxusb = "${SWUPDATE_INSTALL}"
 
 # Include dependencies and SWUpdate
 inherit swupdate
@@ -32,16 +29,15 @@ GENERATE_SWU_SH = "generate_swu.sh"
 GENERATE_SWU_SH:klamath = "generate_swu_klamath.sh"
 RESCUE_OTA_SH = "rescue_ota.sh"
 RESCUE_OTA_SH:klamath = "rescue_ota_klamath.sh"
-RESCUE_OTA_SH:sl2611nand = "rescue_ota_klamath_nand.sh"
-RESCUE_OTA_SH:sl2615nand = "rescue_ota_klamath_nand.sh"
-RESCUE_OTA_SH:sl2619nand = "rescue_ota_klamath_nand.sh"
+RESCUE_OTA_SH:sl261xnand = "rescue_ota_klamath_nand.sh"
+ASTRA_BOOT_TYPE:slxusb = "slxusb"
 
 SRC_URI = "file://${GENERATE_SWU_SH} \
            file://${RESCUE_OTA_SH} \
            file://swupdate_cert_utils.sh"
 
 do_swuimage() {
-    if [ ${MACHINE} == "sl1620usb" ] || [ ${MACHINE} == "sl1640usb" ] || [ ${MACHINE} == "sl1680usb" ] || [ ${MACHINE} == "sl2619usb" ]; then
+    if [ ${ASTRA_BOOT_TYPE} = "slxusb" ]; then
         return
     fi
     # Change to build directory (or wherever your images are generated)
@@ -63,7 +59,7 @@ do_rescueota() {
         exit 0
     fi
 
-    if [ ${MACHINE} == "sl1620usb" ] || [ ${MACHINE} == "sl1640usb" ] || [ ${MACHINE} == "sl1680usb" ] || [ ${MACHINE} == "sl2619usb" ]; then
+    if [ ${ASTRA_BOOT_TYPE} = "slxusb" ]; then
         return
     fi
     cd ${WORKDIR}

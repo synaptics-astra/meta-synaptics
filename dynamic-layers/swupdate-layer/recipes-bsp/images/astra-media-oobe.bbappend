@@ -16,10 +16,8 @@ IMAGE_INSTALL:append = " \
     ${SWUPDATE_INSTALL} \
 "
 
-IMAGE_INSTALL:remove:sl1620usb = "${SWUPDATE_INSTALL}"
-IMAGE_INSTALL:remove:sl1640usb = "${SWUPDATE_INSTALL}"
-IMAGE_INSTALL:remove:sl1680usb = "${SWUPDATE_INSTALL}"
-IMAGE_INSTALL:remove:sl2619usb = "${SWUPDATE_INSTALL}"
+ASTRA_BOOT_TYPE:slxusb = "slxusb"
+IMAGE_INSTALL:remove:slxusb = "${SWUPDATE_INSTALL}"
 
 # Include dependencies and SWUpdate
 inherit swupdate
@@ -31,7 +29,7 @@ SRC_URI = "file://${GENERATE_SWU_SH} \
            file://swupdate_cert_utils.sh"
 
 do_swuimage() {
-    if [ ${MACHINE} == "sl1620usb" ] || [ ${MACHINE} == "sl1640usb" ] || [ ${MACHINE} == "sl1680usb" ] || [ ${MACHINE} == "sl2619usb" ]; then
+    if [ ${ASTRA_BOOT_TYPE} == "slxusb" ]; then
         return
     fi
     # Change to build directory (or wherever your images are generated)

@@ -12,6 +12,8 @@ IMAGE_TYPES:append:syna = " \
     synaspiimg \
 "
 
+SYNAREALMACH:klamath = "klamath"
+
 EXTRA_FW_DEPENDS = ""
 EXTRA_FW_DEPENDS:dolphin = "synasdk-fw-enc:do_deploy"
 EXTRA_FW_DEPENDS:platypus = "synasdk-fw-enc:do_deploy"
@@ -180,13 +182,13 @@ IMAGE_CMD:synaspiimg () {
 
 # Align preboot subimg
     spi_header_size=1024
-    if [ ${MACHINE} = "sl2619xspi" ]; then
+    if [ ${SYNAREALMACH} = "klamath" ]; then
         spi_header_size=0
     fi
     gen_preboot_subimg "${DEPLOY_DIR_IMAGE}/preboot_aligned.subimg" ${spi_header_size}
 
 # Make spi_suboot.bin
-    if [ ${MACHINE} = "sl2619xspi" ]; then
+    if [ ${SYNAREALMACH} = "klamath" ]; then
         #include bootinfo, preboot, sysmgr, tee and bootloader subimg
         genx_spi_suboot_combo "bootinfo.subimg" "preboot_aligned.subimg" "sysmgr.subimg" "tee.subimg" "bootloader_nopreload.subimg" "${SYNAIMG_DEPLOY_SUBDIR}/spi_suboot.bin"
     else

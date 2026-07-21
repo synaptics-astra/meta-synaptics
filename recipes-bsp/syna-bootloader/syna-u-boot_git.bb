@@ -30,6 +30,10 @@ EXTRA_OEMAKE += 'HOSTCC="${BUILD_CC} ${BUILD_CFLAGS} ${BUILD_LDFLAGS}"'
 do_compile[depends] += "synasdk-sm:do_populate_sysroot"
 
 COMPATIBLE_MACHINE = "syna"
+ASTRA_BOOT_TYPE:slxusb = "slxusb"
+ASTRA_BOOT_TYPE:sl16x0spi = "sl16x0spi"
+ASTRA_BOOT_TYPE:sl261xxspi = "261xxspi"
+ASTRA_BOOT_TYPE:sl261xnand = "sl261xnand"
 
 SRC_URI = " \
     ${SYNA_SRC_UBOOT} \
@@ -87,24 +91,24 @@ do_deploy () {
         prepend_image_info.sh "${B}/../../uboot_en.bin" "${DEPLOYDIR}/bootloader_nopreload.subimg"
     fi
 
-    if [ "${MACHINE}" != "sl1620usb" ] && [ "${MACHINE}" != "sl1640usb" ] && [ "${MACHINE}" != "sl1680usb" ] && [ "${MACHINE}" != "sl2619usb" ] && [ "${MACHINE}" != "sl2619-coralboard-usb" ] ; then
+    if [ "${ASTRA_BOOT_TYPE}" != "slxusb" ]; then
         if [ -f "${B}/../../sm_fw_en.bin" ]; then
             install -m 0644 "${B}/../../sm_fw_en.bin" "${DEPLOYDIR}"
         fi
         exec_cmd="parse_pt_emmc 101 101 \
                   ${CONFIG_EMMC_BLOCK_SIZE} ${CONFIG_EMMC_TOTAL_SIZE}"
-        if [ "${MACHINE}" = "sl1680spi" ] || [ "${MACHINE}" = "sl1620spi" ] || [ "${MACHINE}" = "sl1640spi" ]; then
+        if [ "${ASTRA_BOOT_TYPE}" = "sl16x0spi" ]; then
             . "${STAGING_DIR_NATIVE}/usr/share/syna/build/${SYNA_SDK_FLASH_TYPE_CFG_FILE}"
             exec_cmd="parse_pt 0 0 \
                       ${spi_block_size} ${spi_total_size}"
         fi
 
-        if [ "${MACHINE}" = "sl2619nand" ] || [ "${MACHINE}" = "sl2611nand" ] || [ "${MACHINE}" = "sl2615nand" ]; then
+        if [ "${ASTRA_BOOT_TYPE}" = "sl261xnand" ]; then
             exec_cmd="parse_pt 0 0 \
                  ${CONFIG_NAND_BLOCK_SIZE} ${CONFIG_NAND_TOTAL_SIZE}"
         fi
 
-        if [ "${MACHINE}" = "sl2619xspi" ]; then
+        if [ "${ASTRA_BOOT_TYPE}" = "sl261xxspi" ]; then
             exec_cmd="parse_pt_xspi 101 101 \
                 ${CONFIG_XSPI_BLOCK_SIZE} ${CONFIG_XSPI_TOTAL_SIZE}"
         fi
@@ -113,7 +117,7 @@ do_deploy () {
                   ${DEPLOYDIR}/linux_params_mtdparts \
                   ${DEPLOYDIR}/version_table \
                   ${DEPLOYDIR}/subimglayout "
-        if [ "${MACHINE}" != "sl1680spi" ] && [ "${MACHINE}" != "sl1620spi" ] && [ "${MACHINE}" != "sl1640spi" ] && [ "${MACHINE}" != "sl2619nand" ] && [ "${MACHINE}" != "sl2611nand" ] && [ "${MACHINE}" != "sl2615nand" ]; then
+        if [ "${ASTRA_BOOT_TYPE}" != "sl16x0spi" ] && [ "${ASTRA_BOOT_TYPE}" != "sl261xxspi" ] && [ "${ASTRA_BOOT_TYPE}" != "sl261xnand" ]; then
             exec_args="${exec_args} \
                                   ${DEPLOYDIR}/emmc_part_table \
                                   ${DEPLOYDIR}/emmc_part_list \
@@ -125,7 +129,7 @@ do_deploy () {
 
         # Update the CRC of the version table
         crc -a "${DEPLOYDIR}/version_table"
-        if [ "${MACHINE}" != "sl1680spi" ] && [ "${MACHINE}" != "sl1620spi" ] && [ "${MACHINE}" != "sl1640spi" ] && [ "${MACHINE}" != "sl2619nand" ] && [ "${MACHINE}" != "sl2611nand" ] && [ "${MACHINE}" != "sl2615nand" ]; then
+        if [ "${ASTRA_BOOT_TYPE}" != "sl16x0spi" ] && [ "${ASTRA_BOOT_TYPE}" != "sl261xxspi" ] && [ "${ASTRA_BOOT_TYPE}" != "sl261xnand" ]; then
             # Change the subimage files to .gz
             sed -i -e 's:\([a-zA-Z0-9]\+\)\(_[a|b]\)\?\.subimg,:\1.subimg.gz,:' "${DEPLOYDIR}/emmc_image_list"
         fi

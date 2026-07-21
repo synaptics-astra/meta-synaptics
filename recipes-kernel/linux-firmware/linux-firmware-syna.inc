@@ -36,15 +36,7 @@ do_install() {
     install -m 0644 ${STAGING_KERNEL_DIR}/firmware/mrvl/* ${D}${nonarch_base_libdir}/firmware/mrvl
 }
 
-do_install:append:sl2611nand() {
-    keep_sdio_fws
-}
-
-do_install:append:sl2615nand() {
-    keep_sdio_fws
-}
-
-do_install:append:sl2619nand() {
+do_install:append:sl261xnand() {
     keep_sdio_fws
 }
 

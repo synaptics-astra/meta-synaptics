@@ -7,7 +7,7 @@ PR = "r1"
 
 inherit deploy
 
-COMPATIBLE_MACHINE = "sl2619xspi"
+COMPATIBLE_MACHINE = "klamath"
 
 DEPENDS = "xxd-native synasdk-tools-native"
 
