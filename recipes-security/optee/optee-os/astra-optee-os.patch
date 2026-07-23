@@ -396850,3 +396850,44 @@ index 154644d..9e362da 100755
  
  struct mcu2soc_map_regs {
  	uint32_t start_org;
+
+From ed0ccce6aae878e4d1fa28f9d00606a963313c55 Mon Sep 17 00:00:00 2001
+From: Jingju Hou <Jingju.Hou@synaptics.com>
+Date: Thu, 23 Jul 2026 09:21:03 +0800
+Subject: [PATCH] syna: implement plat_rng_init to generate seeds for software
+ PRNG
+
+Change-Id: I76dcb547bd80ecc9397973f86f9404b4d5966ef9
+Signed-off-by: Jingju Hou <Jingju.Hou@synaptics.com>
+
+diff --git a/core/arch/arm/plat-synaptics/main.c b/core/arch/arm/plat-synaptics/main.c
+index bce211a..f5f8c61 100644
+--- a/core/arch/arm/plat-synaptics/main.c
++++ b/core/arch/arm/plat-synaptics/main.c
+@@ -22,6 +22,9 @@
+ #include <tee/entry_std.h>
+ #include <tee/cache.h>
+ #include <kernel/tee_common_otp.h>
++#include <tee/tee_cryp_utl.h>
++#include <rng_support.h>
++
+ #include "syna_fastcall_entry.h"
+ #include "syna_setup.h"
+ 
+@@ -112,3 +115,16 @@ void  boot_save_args(unsigned long a0, unsigned long a1,
+ 	__save_boot_regs[3] = a3;
+ 	__save_boot_regs[4] = a4;
+ }
++
++void plat_rng_init(void)
++{
++	if (IS_ENABLED(CFG_WITH_SOFTWARE_PRNG)) {
++		/* If CFG_WITH_SOFTWARE_PRNG is enabled, seed PRNG with TRNG */
++		uint8_t seed[32] = { 0 };
++		if (hw_get_random_bytes(seed, sizeof(seed)))
++			panic("Fail to get Random");
++
++		if (crypto_rng_init(seed, sizeof(seed)))
++			panic();
++	}
++}
