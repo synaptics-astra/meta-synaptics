@@ -6,7 +6,8 @@ ADBD_RPACKAGES = " initramfs-module-debug \
 
 PACKAGE_INSTALL:append:slxusb = " ${ADBD_RPACKAGES}"
 
-PACKAGE_INSTALL:append:slxspi = " initramfs-module-debug"
+PACKAGE_INSTALL:remove:slxspi = "${INITRAMFS_SCRIPTS}"
+PACKAGE_INSTALL:append:slxspi = " initramfs-boot"
 
 # Need append 90-rootfs when setting NO_RECOMMENDATIONS 1
 PACKAGE_INSTALL:append:slxnand = " initramfs-module-rootfs"
