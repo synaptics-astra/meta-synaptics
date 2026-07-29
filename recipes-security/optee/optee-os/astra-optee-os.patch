@@ -396891,3 +396891,654 @@ index bce211a..f5f8c61 100644
 +			panic();
 +	}
 +}
+
+From 4ea04be4dee0cf839533509ff9b80f71eb62a737 Mon Sep 17 00:00:00 2001
+From: Jingju Hou <Jingju.Hou@synaptics.com>
+Date: Wed, 29 Jul 2026 18:47:39 +0800
+Subject: [PATCH] synaprot_mailbox: Remove dynamically mcu2soc mapping
+
+1. DONOT mapping memory to mcu autoamtically as [0 - 0x10000000]
+   is already mapped to mcu [b0000000-c0000000]
+2. add mcu2soc mapping checking
+
+MCU2SOC Mapping:
+slot 0x0: vaild= 0x1 map 0xf0000000 to mcu [0xd0000000 0xe0100000]
+slot 0x1: vaild= 0x0 map 0x00000000 to mcu [0x00000000 0x00000000]
+slot 0x2: vaild= 0x0 map 0x00000000 to mcu [0x00000000 0x00000000]
+slot 0x3: vaild= 0x0 map 0x00000000 to mcu [0x00000000 0x00000000]
+slot 0x4: vaild= 0x1 map 0xf0000000 to mcu [0xc0000000 0xd0000000]
+slot 0x5: vaild= 0x1 map 0x00000000 to mcu [0xa0000000 0xb0000000]
+slot 0x6: vaild= 0x1 map 0xf0000000 to mcu [0xd0000000 0xe0000000]
+slot 0x7: vaild= 0x1 map 0x00000000 to mcu [0xb0000000 0xc0000000]
+
+Change-Id: I30508ef6e74c45ead35f08fbaa990be5715faa03
+Signed-off-by: Jingju Hou <Jingju.Hou@synaptics.com>
+
+diff --git a/core/arch/arm/plat-synaptics/driver/mailbox/sub.mk b/core/arch/arm/plat-synaptics/driver/mailbox/sub.mk
+index 986ae0a..379b012 100644
+--- a/core/arch/arm/plat-synaptics/driver/mailbox/sub.mk
++++ b/core/arch/arm/plat-synaptics/driver/mailbox/sub.mk
+@@ -1,3 +1,4 @@
+ global-incdirs-y += .
+ srcs-y += synaprot_mailbox.c
+ srcs-y += mailbox_verify.c
++srcs-y += syna_mcu2soc.c
+diff --git a/core/arch/arm/plat-synaptics/driver/mailbox/syna_mcu2soc.c b/core/arch/arm/plat-synaptics/driver/mailbox/syna_mcu2soc.c
+new file mode 100644
+index 0000000..664fe50
+--- /dev/null
++++ b/core/arch/arm/plat-synaptics/driver/mailbox/syna_mcu2soc.c
+@@ -0,0 +1,246 @@
++/*
++ * Copyright (c) 2026, Synaptics Corporation. All rights reserved.
++ *
++ * SPDX-License-Identifier: BSD-3-Clause
++ */
++
++#include "plat_def.h"
++#include <io.h>
++#include <util.h>
++#include <types_ext.h>
++#include <tee_api_types.h>
++#include <string.h>
++#include <stdint.h>
++#include <mm/core_memprot.h>
++#include <initcall.h>
++#include <kernel/tee_misc.h>
++#include <kernel/spinlock.h>
++
++#include "klamath_memmap.h"
++#include "nexus_fw_include/mcu_cpu_ss.h"
++#include "nexus_fw_include/nexus_klamath_memmap.h"
++#include "nexus_fw_include/mcu_gbl_cfg.h"
++#include "syna_setup.h"
++#include "syna_mcu2soc.h"
++
++#define MCU2SOC_MAPPING_SLOT_START 0
++#define MCU2SOC_MAPPING_SLOT_MAX  8
++
++struct mcu2soc_mapping_slot {
++	struct mutex slot_mutex;
++	int used;
++	int index;
++};
++
++static struct mcu2soc_mapping_slot mcu2soc_map_slots[MCU2SOC_MAPPING_SLOT_MAX];
++static unsigned int mcu2soc_mapping_global_lock __nex_bss = SPINLOCK_UNLOCK;
++
++#define MCU_SECCTRL_S_BASE	(vaddr_t)phys_to_virt_io(MCU_PERIF_REGION(START_MCU_SECCTRL_S), SIZE_MCU_SECCTRL_S)
++#define MCU_SLOT_STRIDE (RA_MCS_SEC_REG_SOC_INTF_REGION1 - RA_MCS_SEC_REG_SOC_INTF_REGION0)
++
++#define MCU_ADDR_SHIFT      20
++#define MCU_OFFSET_BASE     0x1000
++#define MCU_ALIGN_MASK      0xFFFFF
++
++static inline vaddr_t mcu2soc_mapping_base(int slot)
++{
++    return MCU_SECCTRL_S_BASE +
++           RA_MCS_SEC_REG_SOC_INTF_REGION0 +
++           slot * MCU_SLOT_STRIDE;
++}
++
++static int get_slot(void)
++{
++	int i = 0;
++	uint32_t exceptions = 0;
++
++	exceptions = cpu_spin_lock_xsave(&mcu2soc_mapping_global_lock);
++
++	for (i = MCU2SOC_MAPPING_SLOT_START; i < MCU2SOC_MAPPING_SLOT_MAX; i++) {
++		if (!mcu2soc_map_slots[i].used) {
++			mcu2soc_map_slots[i].used = 1;
++			mcu2soc_map_slots[i].index = i;
++			break;
++		}
++	}
++	cpu_spin_unlock_xrestore(&mcu2soc_mapping_global_lock, exceptions);
++
++	return i;
++}
++
++static void release_slot(int slot)
++{
++	uint32_t exceptions = 0;
++
++	if (slot < MCU2SOC_MAPPING_SLOT_START || slot >= MCU2SOC_MAPPING_SLOT_MAX) {
++	    EMSG("Invalid slot number %d\n", slot);
++	    assert(0);
++	}
++
++	exceptions = cpu_spin_lock_xsave(&mcu2soc_mapping_global_lock);
++
++	if (!mcu2soc_map_slots[slot].used)
++		assert(0);
++
++	mcu2soc_map_slots[slot].used = 0;
++	mcu2soc_map_slots[slot].index = -1;
++
++	cpu_spin_unlock_xrestore(&mcu2soc_mapping_global_lock, exceptions);
++
++}
++
++int mcu2soc_mapping_restore(const struct mcu2soc_map_regs *regs)
++{
++	vaddr_t base;
++	int slot;
++	bool in_thread_ctx = thread_get_id_may_fail() != THREAD_ID_INVALID;
++
++	if (!regs)
++		assert(0);
++
++	slot = regs->index;
++
++	if (slot < MCU2SOC_MAPPING_SLOT_START || slot >= MCU2SOC_MAPPING_SLOT_MAX) {
++	    EMSG("Invalid slot number %d\n", slot);
++	    assert(0);
++	}
++
++	base = mcu2soc_mapping_base(slot);
++
++	io_write32(base + RA_MCS_SOC_INTF_REGION_START,  regs->start);
++	io_write32(base + RA_MCS_SOC_INTF_REGION_END,    regs->end);
++	io_write32(base + RA_MCS_SOC_INTF_REGION_OFFSET, regs->off);
++	io_write32(base + RA_MCS_SOC_INTF_REGION_VALID,  regs->valid);
++
++	if (in_thread_ctx)
++		mutex_unlock(&mcu2soc_map_slots[slot].slot_mutex);
++
++	release_slot(slot);
++
++	return 0;
++}
++
++int mcu2soc_mapping_save(unsigned int mcu_addr, unsigned int size, unsigned int soc_addr, struct mcu2soc_map_regs *regs)
++{
++	vaddr_t base;
++	uint32_t start, end, off;
++	int slot;
++	bool in_thread_ctx = thread_get_id_may_fail() != THREAD_ID_INVALID;
++
++	if (!regs)
++		assert(0);
++
++	slot = get_slot();
++
++	if (slot < MCU2SOC_MAPPING_SLOT_START ||
++			slot >= MCU2SOC_MAPPING_SLOT_MAX) {
++	    EMSG("Invalid slot number %d\n", slot);
++	    assert(0);
++	}
++
++	if (!size ||  (size & MCU_ALIGN_MASK)
++		|| !mcu_addr || (mcu_addr & MCU_ALIGN_MASK)){
++	    EMSG("invalid mcu_addr 0x%x, size 0x%x\n", mcu_addr, size);
++	    assert(0);
++	}
++	regs->index = slot;
++
++	start = mcu_addr;
++	end = start + size -1;
++
++	DMSG("slot %d: map 0x%x to mcu [0x%08x 0x%08x]\n",
++			slot, soc_addr, start, end);
++
++	base = mcu2soc_mapping_base(slot);
++	if (in_thread_ctx)
++		mutex_lock(&mcu2soc_map_slots[slot].slot_mutex);
++
++	regs->start = io_read32(base + RA_MCS_SOC_INTF_REGION_START);
++	regs->end = io_read32(base + RA_MCS_SOC_INTF_REGION_END);
++	regs->off = io_read32(base + RA_MCS_SOC_INTF_REGION_OFFSET);
++	regs->valid = io_read32(base + RA_MCS_SOC_INTF_REGION_VALID);
++
++	start >>= MCU_ADDR_SHIFT;
++	end   >>= MCU_ADDR_SHIFT ;
++	off = (MCU_OFFSET_BASE + (soc_addr >> MCU_ADDR_SHIFT) - start) & 0xfff;
++
++	io_write32(base + RA_MCS_SOC_INTF_REGION_START,  start);
++	io_write32(base + RA_MCS_SOC_INTF_REGION_END,    end);
++	io_write32(base + RA_MCS_SOC_INTF_REGION_OFFSET, off);
++	io_write32(base + RA_MCS_SOC_INTF_REGION_VALID,  1);
++	return 0;
++}
++
++static void mcu2soc_mapping_get(struct mcu2soc_map_regs *regs)
++{
++	vaddr_t base;
++
++	if (!regs || regs->index < 0||
++		regs->index >= MCU2SOC_MAPPING_SLOT_MAX)
++		assert(0);
++
++	base = mcu2soc_mapping_base(regs->index);
++
++	regs->start = io_read32(base + RA_MCS_SOC_INTF_REGION_START);
++	regs->end = io_read32(base + RA_MCS_SOC_INTF_REGION_END);
++	regs->off = io_read32(base + RA_MCS_SOC_INTF_REGION_OFFSET);
++	regs->valid = io_read32(base + RA_MCS_SOC_INTF_REGION_VALID);
++
++}
++
++void mcu2soc_mapping_dump(int slot)
++{
++	struct mcu2soc_map_regs regs = {0};
++	uint32_t mcu_start, mcu_end, soc_addr;
++
++	regs.index = slot;
++
++	mcu2soc_mapping_get(&regs);
++
++	mcu_start = regs.start << MCU_ADDR_SHIFT;
++	mcu_end = (regs.end + 1) << MCU_ADDR_SHIFT;
++	soc_addr = (regs.start + regs.off - MCU_OFFSET_BASE) << MCU_ADDR_SHIFT;
++	IMSG("slot 0x%x: valid= 0x%x map 0x%08x to mcu [0x%08x 0x%08x) \n",
++		slot, regs.valid,  soc_addr, mcu_start, mcu_end);
++}
++
++
++bool mcu2soc_is_mapped(paddr_t addr, size_t size, uint32_t mcu_addr)
++{
++	int i;
++	struct mcu2soc_map_regs regs = {0};
++	uint32_t mcu_start, mcu_end, soc_addr;
++	size_t map_size;
++
++	for (i = 0; i < MCU2SOC_MAPPING_SLOT_MAX; i++) {
++		regs.index = i;
++		mcu2soc_mapping_get(&regs);
++		if ((regs.valid & MSK32MCS_SOC_INTF_REGION_VALID_val)) {
++			mcu_start = regs.start << MCU_ADDR_SHIFT;
++			mcu_end = (regs.end + 1) << MCU_ADDR_SHIFT;
++			map_size = mcu_end - mcu_start -1;
++			soc_addr = (regs.start + regs.off - MCU_OFFSET_BASE) << MCU_ADDR_SHIFT;
++
++			DMSG("slot 0x%x: map 0x%x to mcu [0x%08x 0x%08x]\n",
++				i, soc_addr, mcu_start, mcu_end);
++
++			if((mcu_addr == mcu_start) &&
++				core_is_buffer_inside(addr, size, soc_addr, map_size))
++				return true;
++		}
++	}
++	return false;
++}
++
++static TEE_Result mcu2soc_init(void)
++{
++	int i = 0;
++
++	for (i = MCU2SOC_MAPPING_SLOT_START; i < MCU2SOC_MAPPING_SLOT_MAX; i++) {
++		mutex_init(&mcu2soc_map_slots[i].slot_mutex);
++	}
++
++	return TEE_SUCCESS;
++}
++
++service_init(mcu2soc_init);
+diff --git a/core/arch/arm/plat-synaptics/driver/mailbox/syna_mcu2soc.h b/core/arch/arm/plat-synaptics/driver/mailbox/syna_mcu2soc.h
+new file mode 100755
+index 0000000..548f14f
+--- /dev/null
++++ b/core/arch/arm/plat-synaptics/driver/mailbox/syna_mcu2soc.h
+@@ -0,0 +1,25 @@
++/*
++ * Copyright (c) 2026, Synaptics Corporation. All rights reserved.
++ *
++ * SPDX-License-Identifier: BSD-3-Clause
++ */
++
++#ifndef _SYNA_MCU2SOC_H_
++#define _SYNA_MCU2SOC_H_
++
++struct mcu2soc_map_regs {
++	uint32_t start;
++	uint32_t end;
++	uint32_t off;
++	uint32_t valid;
++	int index;
++};
++
++int mcu2soc_mapping_save(unsigned int mcu_addr, unsigned int size, unsigned int soc_addr, struct mcu2soc_map_regs *regs);
++int mcu2soc_mapping_restore(const struct mcu2soc_map_regs *regs);
++
++void mcu2soc_mapping_dump(int slot);
++
++bool mcu2soc_is_mapped(paddr_t addr, size_t size, uint32_t mcu_addr);
++
++#endif // _SYNA_MCU2SOC_H_
+diff --git a/core/arch/arm/plat-synaptics/driver/mailbox/synaprot_mailbox.c b/core/arch/arm/plat-synaptics/driver/mailbox/synaprot_mailbox.c
+index a3eabc0..8e87a3c 100644
+--- a/core/arch/arm/plat-synaptics/driver/mailbox/synaprot_mailbox.c
++++ b/core/arch/arm/plat-synaptics/driver/mailbox/synaprot_mailbox.c
+@@ -25,23 +25,10 @@
+ #include "nexus_fw_include/mcu_gbl_cfg.h"
+ #include "appcrypto_lock.h"
+ #include "syna_setup.h"
+-
+-#define MCU2SOC_MAPPING_SLOT_START 0
+-
+-#define MCU2SOC_MAPPING_SLOT_MAX  4
++#include "syna_mcu2soc.h"
+ 
+ static struct mutex mailbox_mutex = MUTEX_INITIALIZER;
+ 
+-static unsigned int mcu2soc_mapping_global_lock __nex_bss = SPINLOCK_UNLOCK;
+-
+-struct mcu2soc_mapping_slot {
+-	struct mutex slot_mutex;
+-	int used;
+-	int slot_index;
+-};
+-
+-struct mcu2soc_mapping_slot mcu2soc_map_slots[MCU2SOC_MAPPING_SLOT_MAX];
+-
+ #define MCU_SECCTRL_S_BASE	(vaddr_t)phys_to_virt_io(MCU_PERIF_REGION(START_MCU_SECCTRL_S), SIZE_MCU_SECCTRL_S)
+ 
+ #define MCU_SYSCTRL_S_BASE_VA (vaddr_t)phys_to_virt_io(MCU_PERIF_REGION(START_MCU_SYSCTRL_S), SIZE_MCU_SYSCTRL_S)
+@@ -314,158 +301,26 @@ static TEE_Result mailbox_separation_done(void)
+ }
+ 
+ 
+-static int find_vaild_slot(void)
+-{
+-	int i = 0;
+-	uint32_t exceptions = 0;
+-
+-	exceptions = cpu_spin_lock_xsave(&mcu2soc_mapping_global_lock);
+-
+-	for (i = MCU2SOC_MAPPING_SLOT_START; i < MCU2SOC_MAPPING_SLOT_MAX; i++) {
+-		if (!mcu2soc_map_slots[i].used) {
+-			mcu2soc_map_slots[i].used = 1;
+-			mcu2soc_map_slots[i].slot_index = i;
+-			break;
+-		}
+-	}
+-	cpu_spin_unlock_xrestore(&mcu2soc_mapping_global_lock, exceptions);
+-
+-	return i;
+-}
+-
+-static void release_slot(int slot)
+-{
+-	int i = slot;
+-	uint32_t exceptions = 0;
+-
+-	if (slot < MCU2SOC_MAPPING_SLOT_START || slot >= MCU2SOC_MAPPING_SLOT_MAX) {
+-	    EMSG("Invalid slot number %d\n", slot);
+-	    assert(0);
+-	}
+-
+-	if (!mcu2soc_map_slots[i].used)
+-		assert(0);
+-
+-
+-	exceptions = cpu_spin_lock_xsave(&mcu2soc_mapping_global_lock);
+-
+-	mcu2soc_map_slots[i].used = 0;
+-
+-	cpu_spin_unlock_xrestore(&mcu2soc_mapping_global_lock, exceptions);
+-
+-}
+-
+-int mcu2soc_maping_restore(const struct mcu2soc_map_regs *regs)
+-{
+-	unsigned int base;
+-	int slot;
+-	bool in_thread_ctx = thread_get_id_may_fail() != THREAD_ID_INVALID;
+-
+-	if (!regs)
+-		assert(0);
+-
+-	slot = regs->slot_index;
+-
+-	if (slot < MCU2SOC_MAPPING_SLOT_START || slot >= MCU2SOC_MAPPING_SLOT_MAX) {
+-	    EMSG("Invalid slot number %d\n", slot);
+-	    assert(0);
+-	}
+-
+-	base= MCU_SECCTRL_S_BASE + RA_MCS_SEC_REG_SOC_INTF_REGION0 + slot * 0x10;
+-
+-
+-	io_write32(base + RA_MCS_SOC_INTF_REGION_START,  regs->start_org);
+-	io_write32(base + RA_MCS_SOC_INTF_REGION_END,    regs->end_org);
+-	io_write32(base + RA_MCS_SOC_INTF_REGION_OFFSET, regs->off_org);
+-	io_write32(base + RA_MCS_SOC_INTF_REGION_VALID,  regs->vaild);
+-
+-	if (in_thread_ctx)
+-		mutex_unlock(&mcu2soc_map_slots[slot].slot_mutex);
+-
+-	release_slot(slot);
+-
+-	return 0;
+-}
+-
+-int mcu2soc_maping_save(unsigned int mcu_addr, unsigned int size, unsigned int soc_addr, struct mcu2soc_map_regs *regs)
+-{
+-	unsigned int base;
+-	uint32_t start, end, off;
+-	int slot;
+-	bool in_thread_ctx = thread_get_id_may_fail() != THREAD_ID_INVALID;
+-
+-	if (!regs)
+-		assert(0);
+-
+-	slot = find_vaild_slot();
+-
+-	if (slot < MCU2SOC_MAPPING_SLOT_START || slot >= MCU2SOC_MAPPING_SLOT_MAX) {
+-	    EMSG("Invalid slot number %d\n", slot);
+-	    assert(0);
+-	}
+-
+-	if (!size ||  size & 0xFFFFF || !mcu_addr || mcu_addr & 0xFFFFF){
+-	    EMSG("invaild mcu_addr 0x%x, size 0x%x\n", mcu_addr, size);
+-	    assert(0);
+-	}
+-	regs->slot_index = slot;
+-
+-	start = mcu_addr;
+-	end = start + size -1;
+-
+-    DMSG("map 0x%x to mcu [0x%08x 0x%08x]\n", soc_addr, start, end);
+-
+-	base = MCU_SECCTRL_S_BASE + RA_MCS_SEC_REG_SOC_INTF_REGION0 + slot * 0x10;
+-
+-	if (in_thread_ctx)
+-		mutex_lock(&mcu2soc_map_slots[slot].slot_mutex);
+-
+-	regs->start_org = io_read32(base + RA_MCS_SOC_INTF_REGION_START);
+-	regs->end_org = io_read32(base + RA_MCS_SOC_INTF_REGION_END);
+-	regs->off_org = io_read32(base + RA_MCS_SOC_INTF_REGION_OFFSET);
+-	regs->vaild = io_read32(base + RA_MCS_SOC_INTF_REGION_VALID);
+-
+-	start >>= 20;
+-	end   >>= 20;
+-	off = (0x1000 + (soc_addr >> 20) - start) & 0xfff;
+-
+-	io_write32(base + RA_MCS_SOC_INTF_REGION_START,  start);
+-	io_write32(base + RA_MCS_SOC_INTF_REGION_END,    end);
+-	io_write32(base + RA_MCS_SOC_INTF_REGION_OFFSET, off);
+-	io_write32(base + RA_MCS_SOC_INTF_REGION_VALID,  1);
+-	return 0;
+-}
+-
+ TEE_Result mailbox_verify_signature(unsigned int img_id, unsigned int alg,
+                           paddr_t signature_pa, paddr_t hash_pa)
+ {
+ 	mailbox_command_t cmd = {0};
+ 	mailbox_rsp_t rsp = {0};
+ 	TEE_Result ret = TEE_ERROR_GENERIC;
+-	uint32_t mcu_map_size = 0x200000;
+ 	uint32_t signature_mcu_pa, hash_mcu_pa;
+-	uint32_t signature_offset, hash_offset;
+-	struct mcu2soc_map_regs regs1 = {0};
+-	struct mcu2soc_map_regs regs2 = {0};
+ 
+ 	if (!signature_pa || !hash_pa) {
+ 		return TEE_ERROR_BAD_PARAMETERS;
+ 	}
+-	signature_offset = signature_pa & 0xFFFFF;
+-	hash_offset = hash_pa & 0xFFFFF;
+-
+-	signature_mcu_pa = START_MCU_SOC1_S;
+-	hash_mcu_pa = signature_mcu_pa + mcu_map_size;
+-
+-	mcu2soc_maping_save(signature_mcu_pa, mcu_map_size, signature_pa, &regs1);
+-	mcu2soc_maping_save(hash_mcu_pa, mcu_map_size, hash_pa, &regs2);
++	signature_mcu_pa = START_MCU_SOC0_S + signature_pa;
++	hash_mcu_pa = START_MCU_SOC0_S + hash_pa;
+ 
+ 	cmd.command.cmd_val = SP_CMD_VERIFY_SIGNATURE;
+ 
+ 	cmd.param[0] = img_id;
+ 	cmd.param[1] = alg;
+-	cmd.param[2] = signature_mcu_pa + signature_offset;
+-	cmd.param[3] = hash_mcu_pa + hash_offset;
++	cmd.param[2] = signature_mcu_pa;
++	cmd.param[3] = hash_mcu_pa;
+ 
+ 	cmd.param_num = 4;
+ 	ret = mbox_send_command(&cmd, &rsp);
+@@ -476,8 +331,6 @@ TEE_Result mailbox_verify_signature(unsigned int img_id, unsigned int alg,
+ 		goto out;
+ 	}
+ out:
+-	mcu2soc_maping_restore(&regs1);
+-	mcu2soc_maping_restore(&regs2);
+ 	return ret;
+ }
+ 
+@@ -489,53 +342,47 @@ TEE_Result mailbox_derive_keys(unsigned int root_key_id,
+ 	mailbox_command_t cmd = {0};
+ 	mailbox_rsp_t rsp = {0};
+ 	TEE_Result ret = TEE_ERROR_GENERIC;
+-	uint32_t mcu_map_size = 0x200000;
+ 	uint32_t mcu_context_pa, mcu_lable_pa, mcu_key_pa;
+-	uint32_t context_pa ,context_offset;
+-	uint32_t label_pa, label_offset;
+-	uint32_t key_pa, key_offset;
+-	struct mcu2soc_map_regs regs1 = {0};
+-	struct mcu2soc_map_regs regs2 = {0};
+-	struct mcu2soc_map_regs regs3 = {0};
+-
+-	if (!context || !label || !key) {
++	uint32_t context_pa, label_pa, key_pa;
++
++	if (!context || !label || !key
++		|| !context_len || !label_len || !key_len_bits)
+ 		return TEE_ERROR_BAD_PARAMETERS;
+-	}
++
+ 	context_pa = virt_to_phys(context);
+ 	label_pa = virt_to_phys(label);
+ 	key_pa = virt_to_phys(key);
+ 
++
+ 	if (!context_pa || !label_pa || !key_pa) {
+ 		EMSG("Invaild context @ 0x%p(0x%x), label @ 0x%p(0x%x) or key @0x%p(0x%x)",
+-				context, context_pa,
+-				label, label_pa, key, key_pa);
++			context, context_pa, label, label_pa, key, key_pa);
+ 		return TEE_ERROR_BAD_PARAMETERS;
+ 	}
+ 
+-	mcu_context_pa = START_MCU_SOC0_S;
+-	mcu_lable_pa = mcu_context_pa + mcu_map_size;
+-	mcu_key_pa = mcu_lable_pa + mcu_map_size;
++	if (!mcu2soc_is_mapped(context_pa, context_len, START_MCU_SOC0_S))
++		assert(0);
++	if (!mcu2soc_is_mapped(label_pa, label_len, START_MCU_SOC0_S))
++		assert(0);
++	if (!mcu2soc_is_mapped(key_pa, key_len_bits/8, START_MCU_SOC0_S))
++		assert(0);
+ 
+-	mcu2soc_maping_save(mcu_context_pa, mcu_map_size, context_pa, &regs1);
+-	mcu2soc_maping_save(mcu_lable_pa, mcu_map_size, label_pa, &regs2);
+-	mcu2soc_maping_save(mcu_key_pa, mcu_map_size, key_pa, &regs3);
++	mcu_context_pa = START_MCU_SOC0_S + context_pa;
++	mcu_lable_pa = START_MCU_SOC0_S + label_pa;
++	mcu_key_pa = START_MCU_SOC0_S + key_pa;
+ 
+ 	cache_operation(TEE_CACHEFLUSH, context, context_len);
+ 	cache_operation(TEE_CACHEFLUSH, label, label_len);
+ 	cache_operation(TEE_CACHEFLUSH, key, key_len_bits/8);
+ 
+-	context_offset = context_pa & 0xFFFFF;
+-	label_offset = label_pa & 0xFFFFF;
+-	key_offset = key_pa & 0xFFFFF;
+-
+ 	cmd.command.cmd_val = SP_CMD_DERIVE_KEY;
+ 	cmd.param[0] = root_key_id;
+-	cmd.param[1] = mcu_context_pa + context_offset;
++	cmd.param[1] = mcu_context_pa;
+ 	cmd.param[2] = context_len;
+-	cmd.param[3] = mcu_lable_pa + label_offset;
++	cmd.param[3] = mcu_lable_pa ;
+ 	cmd.param[4] = label_len;
+ 	cmd.param[5] = key_len_bits;
+-	cmd.param[6] = mcu_key_pa + key_offset;
++	cmd.param[6] = mcu_key_pa;
+ 
+ 	cmd.param_num = 7;
+ 
+@@ -546,17 +393,13 @@ TEE_Result mailbox_derive_keys(unsigned int root_key_id,
+ 	if (ret || rsp.cmd_ret) {
+ 		EMSG("fail to send command: cmd_id = 0x%x, catgory =0x%x, ret = 0x%x, cmd_ret =0x%x.\n",
+ 				cmd.command.cmd_id, cmd.command.cmd_catgory, ret, rsp.cmd_ret);
+-		goto out;
++		return ret;
+ 	}
+ 
+-out:
+-	mcu2soc_maping_restore(&regs1);
+-	mcu2soc_maping_restore(&regs2);
+-	mcu2soc_maping_restore(&regs3);
+ 	return ret;
+ }
+ 
+- TEE_Result syna_get_hw_unique_key(size_t key_len, uint8_t *key)
++TEE_Result syna_get_hw_unique_key(size_t key_len, uint8_t *key)
+  {
+ 	TEE_Result ret = TEE_ERROR_GENERIC;
+ 	uint8_t context[] __aligned(CACHELINE_LEN) = "SYNA-RPMB";
+@@ -586,7 +429,7 @@ out:
+ static TEE_Result mailbox_init(void)
+ {
+ 	unsigned int version = 0;
+-	int i;
++
+ 	mailbox_host_tx_init(MAILBOX_TEE);
+ 	mailbox_host_set_tx_mode(0);
+ 
+@@ -596,10 +439,6 @@ static TEE_Result mailbox_init(void)
+ 
+ 	mailbox_separation_done();
+ 
+-	for (i = MCU2SOC_MAPPING_SLOT_START; i < MCU2SOC_MAPPING_SLOT_MAX; i++) {
+-		mutex_init(&mcu2soc_map_slots[i].slot_mutex);
+-	}
+-
+ 	return TEE_SUCCESS;
+ }
+ 
+diff --git a/core/arch/arm/plat-synaptics/driver/mailbox/synaprot_mailbox.h b/core/arch/arm/plat-synaptics/driver/mailbox/synaprot_mailbox.h
+index 9e362da..83ea814 100755
+--- a/core/arch/arm/plat-synaptics/driver/mailbox/synaprot_mailbox.h
++++ b/core/arch/arm/plat-synaptics/driver/mailbox/synaprot_mailbox.h
+@@ -132,17 +132,6 @@ TEE_Result mailbox_derive_keys(unsigned int root_key_id,
+ TEE_Result mailbox_verify_signature(unsigned int img_id, unsigned int alg,
+                           paddr_t signature_pa, paddr_t hash_pa);
+ 
+-struct mcu2soc_map_regs {
+-	uint32_t start_org;
+-	uint32_t end_org;
+-	uint32_t off_org;
+-	uint32_t vaild;
+-	uint32_t slot_index;
+-};
+-
+-int mcu2soc_maping_save(unsigned int mcu_addr, unsigned int size, unsigned int soc_addr, struct mcu2soc_map_regs *regs);
+-int mcu2soc_maping_restore(const struct mcu2soc_map_regs *regs);
+-
+ TEE_Result plat_get_rpmb_huk(void);
+ 
+ #endif // _SYNA_MAILBOX_
