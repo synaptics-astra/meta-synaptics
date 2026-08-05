@@ -397542,3 +397542,25 @@ index 9e362da..83ea814 100755
  TEE_Result plat_get_rpmb_huk(void);
  
  #endif // _SYNA_MAILBOX_
+
+From 58b8fd9b56d65a2cef86210b57c9f6a36a71a673 Mon Sep 17 00:00:00 2001
+From: Jingju Hou <Jingju.Hou@synaptics.com>
+Date: Wed, 5 Aug 2026 15:48:28 +0800
+Subject: [PATCH] platypus: change TZ size to 32M
+
+Change-Id: I9a407f78c959384fa1c2c2e39adfdbe7d4975308
+Signed-off-by: Jingju Hou <Jingju.Hou@synaptics.com>
+
+diff --git a/core/arch/arm/plat-synaptics/chip/platypus/chip.mk b/core/arch/arm/plat-synaptics/chip/platypus/chip.mk
+index 8ab39eb..8027576 100644
+--- a/core/arch/arm/plat-synaptics/chip/platypus/chip.mk
++++ b/core/arch/arm/plat-synaptics/chip/platypus/chip.mk
+@@ -2,6 +2,6 @@ $(call force,CFG_SZC,y)
+ $(call force,CFG_SZC_ZONE,y)
+ $(call force,CFG_SZC_MPT,y)
+ $(call force,CFG_SZC_RULE,y)
+-CFG_TZDRAM_SIZE =  0x03EA0000
+-CFG_TEE_RAM_VA_SIZE=0x2000000
++CFG_TZDRAM_SIZE =  0x01EA0000
++CFG_TEE_RAM_VA_SIZE=0x1000000
+ CFG_CORE_HEAP_SIZE = 0xA00000
