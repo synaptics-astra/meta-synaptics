@@ -32,7 +32,7 @@ do_compile[depends] += "synasdk-sm:do_populate_sysroot"
 COMPATIBLE_MACHINE = "syna"
 ASTRA_BOOT_TYPE:slxusb = "slxusb"
 ASTRA_BOOT_TYPE:sl16x0spi = "sl16x0spi"
-ASTRA_BOOT_TYPE:sl261xxspi = "261xxspi"
+ASTRA_BOOT_TYPE:sl261xxspi = "sl261xxspi"
 ASTRA_BOOT_TYPE:sl261xnand = "sl261xnand"
 
 SRC_URI = " \
@@ -117,7 +117,7 @@ do_deploy () {
                   ${DEPLOYDIR}/linux_params_mtdparts \
                   ${DEPLOYDIR}/version_table \
                   ${DEPLOYDIR}/subimglayout "
-        if [ "${ASTRA_BOOT_TYPE}" != "sl16x0spi" ] && [ "${ASTRA_BOOT_TYPE}" != "sl261xxspi" ] && [ "${ASTRA_BOOT_TYPE}" != "sl261xnand" ]; then
+        if [ "${ASTRA_BOOT_TYPE}" != "sl16x0spi" ] && [ "${ASTRA_BOOT_TYPE}" != "sl261xnand" ]; then
             exec_args="${exec_args} \
                                   ${DEPLOYDIR}/emmc_part_table \
                                   ${DEPLOYDIR}/emmc_part_list \
@@ -129,7 +129,7 @@ do_deploy () {
 
         # Update the CRC of the version table
         crc -a "${DEPLOYDIR}/version_table"
-        if [ "${ASTRA_BOOT_TYPE}" != "sl16x0spi" ] && [ "${ASTRA_BOOT_TYPE}" != "sl261xxspi" ] && [ "${ASTRA_BOOT_TYPE}" != "sl261xnand" ]; then
+        if [ "${ASTRA_BOOT_TYPE}" != "sl16x0spi" ] && [ "${ASTRA_BOOT_TYPE}" != "sl261xnand" ]; then
             # Change the subimage files to .gz
             sed -i -e 's:\([a-zA-Z0-9]\+\)\(_[a|b]\)\?\.subimg,:\1.subimg.gz,:' "${DEPLOYDIR}/emmc_image_list"
         fi
