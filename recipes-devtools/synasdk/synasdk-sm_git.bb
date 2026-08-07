@@ -24,7 +24,7 @@ SRCREV_boot = "${SYNA_SRCREV_BOOT}"
 require synasdk-build.inc
 
 # TODO: we should use the yocto toolchain
-DEPENDS += "gcc-arm-aarch64-linux-gnu-native gcc-arm-arm-linux-gnueabihf-native"
+DEPENDS += "gcc-arm-none-linux-gnueabihf-native"
 
 compile () {
     security_tools_path="${STAGING_DIR_NATIVE}${prefix}/libexec/syna/"
