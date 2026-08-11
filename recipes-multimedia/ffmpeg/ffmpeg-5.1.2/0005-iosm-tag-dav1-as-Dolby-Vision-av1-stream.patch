@@ -15,6 +15,8 @@ Reviewed-by: Yanyan Peng <Yanyan.Peng@synaptics.com>
  libavformat/isom_tags.c | 1 +
  1 file changed, 1 insertion(+)
 
+Upstream-Status: Inappropriate [ astra specific ]
+
 diff --git a/libavformat/isom_tags.c b/libavformat/isom_tags.c
 index 4c8a75d027..b68620f0fc 100644
 --- a/libavformat/isom_tags.c

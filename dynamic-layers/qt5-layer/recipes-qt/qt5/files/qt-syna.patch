@@ -1,3 +1,5 @@
+Upstream-Status: Inappropriate [ astra specific ]
+
 diff -Naur a/mkspecs/devices/linux-arm-synaptics-egl/qmake.conf b/mkspecs/devices/linux-arm-synaptics-egl/qmake.conf
 --- a/mkspecs/devices/linux-arm-synaptics-egl/qmake.conf
 +++ b/mkspecs/devices/linux-arm-synaptics-egl/qmake.conf

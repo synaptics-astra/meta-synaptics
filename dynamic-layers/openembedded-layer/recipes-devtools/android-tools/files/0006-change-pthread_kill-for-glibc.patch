@@ -1,3 +1,5 @@
+Upstream-Status: Inappropriate [ astra specific ]
+
 diff --git a/system/core/adb/daemon/usb.cpp b/system/core/adb/daemon/usb.cpp
 index a9ad805d..6ba1ea09 100644
 --- a/system/core/adb/daemon/usb.cpp

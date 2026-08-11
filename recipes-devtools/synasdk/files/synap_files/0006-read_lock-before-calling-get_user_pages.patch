@@ -8,6 +8,8 @@ Jira: VSSDK-35470
  kernel/src/synap_mem.c | 17 +++++++++++------
  1 file changed, 11 insertions(+), 6 deletions(-)
 
+Upstream-Status: Inappropriate [ astra specific ]
+
 diff --git a/kernel/src/synap_mem.c b/kernel/src/synap_mem.c
 index 98e4d02..c94d762 100644
 --- a/kernel/src/synap_mem.c

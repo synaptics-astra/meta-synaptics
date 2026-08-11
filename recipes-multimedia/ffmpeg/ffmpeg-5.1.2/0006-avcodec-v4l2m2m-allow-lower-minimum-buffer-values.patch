@@ -14,6 +14,8 @@ Signed-off-by: Aman Karmani <aman@tmm1.net>
  libavcodec/v4l2_m2m_dec.c | 2 +-
  2 files changed, 2 insertions(+), 2 deletions(-)
 
+Upstream-Status: Inappropriate [ astra specific ]
+
 diff --git a/libavcodec/v4l2_m2m.h b/libavcodec/v4l2_m2m.h
 index b67b216331..04d86d7b92 100644
 --- a/libavcodec/v4l2_m2m.h

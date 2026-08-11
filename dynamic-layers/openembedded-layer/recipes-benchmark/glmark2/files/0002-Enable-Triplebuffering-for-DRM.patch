@@ -1,3 +1,5 @@
+Upstream-Status: Inappropriate [ astra specific ]
+
 diff --git a/src/native-state-drm.cpp b/src/native-state-drm.cpp
 index 97431c2..3c6cc27 100644
 --- a/src/native-state-drm.cpp

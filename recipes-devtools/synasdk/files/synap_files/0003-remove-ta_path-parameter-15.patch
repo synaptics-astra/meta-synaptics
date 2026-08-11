@@ -8,6 +8,8 @@ ta is under firmware default search path, kernel find it automatically
  kernel/src/synap_kernel.c | 6 ------
  1 file changed, 6 deletions(-)
 
+Upstream-Status: Inappropriate [ astra specific ]
+
 diff --git a/kernel/src/synap_kernel.c b/kernel/src/synap_kernel.c
 index eeefea0..d6c14af 100644
 --- a/kernel/src/synap_kernel.c

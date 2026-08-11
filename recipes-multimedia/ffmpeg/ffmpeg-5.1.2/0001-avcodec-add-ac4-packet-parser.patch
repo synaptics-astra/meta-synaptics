@@ -29,6 +29,8 @@ Reviewed-by: Yanyan Peng <Yanyan.Peng@synaptics.com>
  create mode 100644 libavcodec/ac4_parser.c
  create mode 100644 libavcodec/ac4_parser.h
 
+Upstream-Status: Inappropriate [ astra specific ]
+
 diff --git a/libavcodec/Makefile b/libavcodec/Makefile
 index 457ec58377..96ae6da94d 100644
 --- a/libavcodec/Makefile

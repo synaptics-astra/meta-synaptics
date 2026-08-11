@@ -23,6 +23,8 @@ Reviewed-by: Yanyan Peng <Yanyan.Peng@synaptics.com>
  libavformat/mpegts.c | 6 ++++++
  1 file changed, 6 insertions(+)
 
+Upstream-Status: Inappropriate [ astra specific ]
+
 diff --git a/libavformat/mpegts.c b/libavformat/mpegts.c
 index 8a3436f2be..0ce0786a58 100644
 --- a/libavformat/mpegts.c

@@ -7,6 +7,8 @@ Subject: [PATCH] set fxdiv/fp16/pthreadpool/cpuinfo dir
  CMakeLists.txt | 5 +++++
  1 file changed, 5 insertions(+)
 
+Upstream-Status: Inappropriate [ astra specific ]
+
 diff --git a/CMakeLists.txt b/CMakeLists.txt
 index 0d165a90a..7272a536c 100755
 --- a/CMakeLists.txt

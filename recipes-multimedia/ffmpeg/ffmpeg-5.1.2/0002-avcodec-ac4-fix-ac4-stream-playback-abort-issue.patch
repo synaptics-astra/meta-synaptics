@@ -28,6 +28,8 @@ Reviewed-by: Yanyan Peng <Yanyan.Peng@synaptics.com>
  libavcodec/ac4_parser.c | 27 +++------------------------
  1 file changed, 3 insertions(+), 24 deletions(-)
 
+Upstream-Status: Inappropriate [ astra specific ]
+
 diff --git a/libavcodec/ac4_parser.c b/libavcodec/ac4_parser.c
 index f863fb56e6..6036c8ce02 100644
 --- a/libavcodec/ac4_parser.c

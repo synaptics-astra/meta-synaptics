@@ -16,6 +16,8 @@ Change-Id: I01446b09992dc5ba585cedae578d88c77fed47e2
  8 files changed, 93 insertions(+), 51 deletions(-)
  create mode 100644 kernel/src/kernel_compatibility.h
 
+Upstream-Status: Inappropriate [ astra specific ]
+
 diff --git a/kernel/src/kernel_compatibility.h b/kernel/src/kernel_compatibility.h
 new file mode 100644
 index 0000000..2250ab2

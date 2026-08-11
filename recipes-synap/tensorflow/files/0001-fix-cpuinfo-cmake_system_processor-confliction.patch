@@ -9,6 +9,8 @@ oe toolchain gives arm
  CMakeLists.txt | 4 ++++
  1 file changed, 4 insertions(+)
 
+Upstream-Status: Inappropriate [ astra specific ]
+
 diff --git a/CMakeLists.txt b/CMakeLists.txt
 index b5db1a7..83f80b3 100644
 --- a/CMakeLists.txt

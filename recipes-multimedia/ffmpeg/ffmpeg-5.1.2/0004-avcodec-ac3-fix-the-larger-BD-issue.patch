@@ -14,6 +14,8 @@ Reviewed-by: Yanyan Peng <Yanyan.Peng@synaptics.com>
  libavcodec/ac3_parser.c | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 
+Upstream-Status: Inappropriate [ astra specific ]
+
 diff --git a/libavcodec/ac3_parser.c b/libavcodec/ac3_parser.c
 index 4f154bb7c4..cc898bf106 100644
 --- a/libavcodec/ac3_parser.c

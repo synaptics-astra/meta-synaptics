@@ -11,6 +11,8 @@ Change-Id: I68cff3f40c090a0060d635a9e7affcf74d51295c
  kernel/src/synap_mem.c            |  6 +++++-
  2 files changed, 9 insertions(+), 15 deletions(-)
 
+Upstream-Status: Inappropriate [ astra specific ]
+
 diff --git a/kernel/src/kernel_compatibility.h b/kernel/src/kernel_compatibility.h
 index 2250ab2..9accb79 100644
 --- a/kernel/src/kernel_compatibility.h

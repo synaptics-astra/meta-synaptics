@@ -8,6 +8,8 @@ patch from Kaicheng Xie <Kaicheng.Xie@synaptics.com>
  kernel/Kbuild | 8 ++++++++
  1 file changed, 8 insertions(+)
 
+Upstream-Status: Inappropriate [ astra specific ]
+
 diff --git a/kernel/Kbuild b/kernel/Kbuild
 index b06119d..c5be53b 100644
 --- a/kernel/Kbuild

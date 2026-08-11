@@ -20,6 +20,8 @@ current solution is olny depend on tflite header files and shared library
  create mode 100644 command_line_flags.cc
  create mode 100644 command_line_flags.h
 
+Upstream-Status: Inappropriate [ astra specific ]
+
 diff --git a/CMakeLists.txt b/CMakeLists.txt
 index b051b88..d86aa87 100644
 --- a/CMakeLists.txt

@@ -7,6 +7,8 @@ Subject: [PATCH] bt: auto-detect chip type and download fw
  brcm_patchram_plus.c | 274 ++++++++++++++++++++++-----------
  1 file changed, 185 insertions(+), 89 deletions(-)
 
+Upstream-Status: Inappropriate [ astra specific ]
+
 diff --git a/brcm_patchram_plus.c b/brcm_patchram_plus.c
 index b4fa5a8..05d26db 100644
 --- a/brcm_patchram_plus.c
