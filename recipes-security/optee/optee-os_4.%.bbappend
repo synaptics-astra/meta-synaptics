@@ -73,7 +73,8 @@ do_install:append() {
     security_tools_path="${STAGING_DIR_NATIVE}${prefix}/libexec/syna/"
 
     in_bin=${B}/core/tee-pager_v2.bin
-    out_bin=${D}${nonarch_base_libdir}/firmware/tz2_en.bin
+    out_bin=${B}/tz2_en.bin
+    tz2_bin=${D}${nonarch_base_libdir}/firmware/tz2_en.bin
 
     # Prepare tzk_extra.bin
     prod_image_flag=0x00000000
@@ -82,4 +83,7 @@ do_install:append() {
 
     # Generate image
     genx_secure_image "TZ_KERNEL" "ree" ${B}/tzk_extras.bin 0x0 ${in_bin} ${out_bin}
+    # Install into ${D}
+    install -d ${D}${nonarch_base_libdir}/firmware
+    install -m 0644 ${out_bin} ${tz2_bin}
 }

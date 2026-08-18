@@ -79,7 +79,8 @@ do_install:append() {
     security_tools_path="${STAGING_DIR_NATIVE}${prefix}/libexec/syna/"
 
     in_bin=${B}/${ATF_PLATFORM}/${ATF_SOC}/release/${ATF_TARGET}.${ATF_SUFFIX}
-    out_bin=${D}${nonarch_base_libdir}/firmware/tz1_en.bin
+    out_bin=${B}/tz1_en.bin
+    tz1_bin=${D}${nonarch_base_libdir}/firmware/tz1_en.bin
     mkdir -pv ${D}${nonarch_base_libdir}/firmware/
 
     prod_image_flag=0x00000000
@@ -88,6 +89,9 @@ do_install:append() {
 
     # Generate image
     genx_secure_image "ATF" "ree" ${B}/atf_extras.bin 0x0 ${in_bin} ${out_bin}
+
+    # Install into ${D}
+    install -m 0644 ${out_bin} ${tz1_bin}
 }
 
 do_deploy() {
