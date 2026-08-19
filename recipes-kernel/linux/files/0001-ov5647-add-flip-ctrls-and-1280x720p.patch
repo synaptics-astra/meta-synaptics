@@ -1,3 +1,5 @@
+Upstream-Status: Inappropriate [ astra specific ]
+
 diff --git a/drivers/media/i2c/ov5647.c b/drivers/media/i2c/ov5647.c
 index a727beb9d57e..101e69cd01bc 100644
 --- a/drivers/media/i2c/ov5647.c
