@@ -18,6 +18,7 @@ inherit pkgconfig cmake
 
 EXTRA_OECMAKE = " \
                 -DCMAKE_BUILD_TYPE=RELEASE  \
+                -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
 "
 
 FILES:${PN} = " \
