@@ -2,7 +2,7 @@
 
 DESCRIPTION = "Linux Kernel firmware for Synaptics STB SoCs"
 SECTION = "kernel"
-LICENSE = "GPLv2"
+LICENSE = "GPL-2.0-only"
 LIC_FILES_CHKSUM = "file://${STAGING_KERNEL_DIR}/COPYING;md5=6bc538ed5bd9a7fc9398086aedcd7e46"
 
 do_populate_lic[depends] += " \
