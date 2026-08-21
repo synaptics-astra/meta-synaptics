@@ -23,6 +23,14 @@ IMAGE_INSTALL += "kernel-modules \
 	rescue-support \
 "
 
+VIRTUAL-RUNTIME_initscripts-swupdate = "\
+        ${@bb.utils.contains('DISTRO_FEATURES', 'sysvinit', 'initscripts sysvinit', 'systemd', d)}"
+VIRTUAL-RUNTIME_initscripts-swupdate-usb = 'initscripts-swupdate-usb'
+IMAGE_INSTALL:remove = "initscripts sysvinit"
+IMAGE_INSTALL:append = " \
+        ${@bb.utils.contains('SWUPDATE_INIT', 'tiny', '${VIRTUAL-RUNTIME_initscripts-swupdate-usb}', '${VIRTUAL-RUNTIME_initscripts-swupdate}', d)} \
+        "
+
 IMAGE_INSTALL:append:sl1620 = " linux-firmware-syna"
 
 # Add cpio.gz to image formats, forcefully
