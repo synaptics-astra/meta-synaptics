@@ -1,5 +1,23 @@
 import subprocess
 import time
+import os
+
+SCAN_FLAG_FILE = "/tmp/bt_scan_in_progress"
+
+def set_scan_flag():
+    try:
+        with open(SCAN_FLAG_FILE, "w") as f:
+            f.write(str(os.getpid()))
+    except Exception as e:
+        print(f"Failed to set BT scan flag: {e}")
+
+def clear_scan_flag():
+    try:
+        if os.path.exists(SCAN_FLAG_FILE):
+            os.remove(SCAN_FLAG_FILE)
+    except Exception as e:
+        print(f"Failed to clear BT scan flag: {e}")
+
 
 def run_bluetoothctl(commands):
     """Run commands inside bluetoothctl and capture output"""

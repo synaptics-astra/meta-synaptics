@@ -68,7 +68,9 @@ class BluetoothScanner(QThread):
     def run(self):
         run_bluetoothctl(["power on"])
         while True:
+            scan_devices.set_scan_flag()
             run_bluetoothctl(["scan on"], wait_time=10)
+            scan_devices.clear_scan_flag()
             time.sleep(10)
 
 
