@@ -1,6 +1,9 @@
 require optee-test.inc
 
 SRCREV = "a1739a182ebbf0500e54cd313e5591079c36f968"
+SRC_URI += " \
+    file://0001-Suppress-new-gcc-15-Wunterminated-string-initializat.patch \
+"
 
 # Include ffa_spmc test group if the SPMC test is enabled.
 # Supported after op-tee v3.20
