@@ -33,7 +33,7 @@ do_compile() {
 do_install() {
     install -d ${D}${nonarch_base_libdir}/optee_armtz/
     install -m 0755 ${OUT}/*.ta ${D}${nonarch_base_libdir}/optee_armtz/
-    install -m 0755 ${OUT}/*.elf ${D}${nonarch_base_libdir}/optee_armtz/
+    install -m 0755 ${OUT}/*stripped.elf ${D}${nonarch_base_libdir}/optee_armtz/
 }
 
 FILES:${PN} = "${nonarch_base_libdir}/optee_armtz/"

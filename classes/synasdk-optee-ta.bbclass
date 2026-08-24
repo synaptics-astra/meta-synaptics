@@ -20,7 +20,7 @@ do_compile[cleandirs] = "${B}"
 do_install () {
     mkdir -p ${D}${nonarch_base_libdir}/optee_armtz
     install -D -p -m0444 ${B}/*.ta ${D}${nonarch_base_libdir}/optee_armtz
-    install -D -p -m0444 ${B}/*.elf ${D}${nonarch_base_libdir}/optee_armtz
+    install -D -p -m0444 ${B}/*.stripped.elf ${D}${nonarch_base_libdir}/optee_armtz
 }
 
 FILES:${PN} += "${nonarch_base_libdir}/optee_armtz/"

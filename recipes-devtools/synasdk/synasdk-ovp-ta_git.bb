@@ -49,7 +49,7 @@ do_compile() {
 do_install() {
     mkdir -p ${D}${nonarch_base_libdir}/optee_armtz
     install -D -p -m0444 ${B}/out/*.ta ${D}${nonarch_base_libdir}/optee_armtz/
-    install -D -p -m0444 ${B}/out/*.elf ${D}${nonarch_base_libdir}/optee_armtz
+    install -D -p -m0444 ${B}/out/*.stripped.elf ${D}${nonarch_base_libdir}/optee_armtz
     install -d ${D}${sysconfdir}/udev/rules.d
     install -m 0644 ${WORKDIR}/99-video-deint.rules ${D}${sysconfdir}/udev/rules.d/99-video-deint.rules
 }
