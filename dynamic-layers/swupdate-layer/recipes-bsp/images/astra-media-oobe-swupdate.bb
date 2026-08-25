@@ -40,7 +40,6 @@ SWUPDATE_IMAGES = " \
 	tzk \
 	bl \
 	boot \
-	firmware \
 	${SYNA_IMAGE_NAME}-${MACHINE} \
 	fastlogo \
 "
@@ -50,7 +49,6 @@ SWUPDATE_IMAGES_FSTYPES[key] = ".subimg"
 SWUPDATE_IMAGES_FSTYPES[tzk] = ".subimg"
 SWUPDATE_IMAGES_FSTYPES[bl] = ".subimg"
 SWUPDATE_IMAGES_FSTYPES[boot] = ".subimg"
-SWUPDATE_IMAGES_FSTYPES[firmware] = ".subimg"
 SWUPDATE_IMAGES_FSTYPES[fastlogo] = ".subimg"
 
 python () {

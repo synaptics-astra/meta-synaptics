@@ -1,9 +1,14 @@
 #!/bin/bash
 set -e
+LOG=/tmp/post_swupdate.log
+exec >> "$LOG" 2>&1
+echo "=== post.sh start $(date) ==="
 
 rootfs=$(swupdate -g)
+echo "swupdate -g output: $rootfs"
 
 rootfs_num=$(echo "$rootfs" | grep -o '[0-9]*$')
+echo "rootfs_num: $rootfs_num"
 
 if [ -z "$rootfs_num" ]; then
     echo "Error: could not determine current rootfs partition number" >&2
@@ -11,17 +16,27 @@ if [ -z "$rootfs_num" ]; then
 fi
 
 if (( rootfs_num % 2 == 0 )); then
-    e2fsck -f /dev/mmcblk0p13 > /dev/null 2>&1
-    resize2fs /dev/mmcblk0p13 > /dev/null 2>&1
-    e2fsck -f /dev/mmcblk0p13 > /dev/null 2>&1
+    echo "Even slot, updating B (p11)"
+    e2fsck -fy /dev/mmcblk0p11 2>&1; echo "e2fsck p11 (1st) rc=$?"
+    e2fsck_rc=$?; [ "$e2fsck_rc" -le 2 ] || exit "$e2fsck_rc"
+    resize2fs /dev/mmcblk0p11 2>&1; echo "resize2fs p11 rc=$?"
+    e2fsck -fy /dev/mmcblk0p11 2>&1; echo "e2fsck p11 (2nd) rc=$?"
+    e2fsck_rc=$?; [ "$e2fsck_rc" -le 2 ] || exit "$e2fsck_rc"
+    echo "Running: bootctrl set-active-boot-slot 1"
     bootctrl set-active-boot-slot 1
+    echo "Running: fw_setenv boot_slot 2"
     fw_setenv boot_slot 2
     echo "Switching to Partition B"
 else
-    e2fsck -f /dev/mmcblk0p12 > /dev/null 2>&1
-    resize2fs /dev/mmcblk0p12 > /dev/null 2>&1
-    e2fsck -f /dev/mmcblk0p12 > /dev/null 2>&1
+    echo "Odd slot, updating A (p10)"
+    e2fsck -fy /dev/mmcblk0p10 2>&1; echo "e2fsck p10 (1st) rc=$?"
+    e2fsck_rc=$?; [ "$e2fsck_rc" -le 2 ] || exit "$e2fsck_rc"
+    resize2fs /dev/mmcblk0p10 2>&1; echo "resize2fs p10 rc=$?"
+    e2fsck -fy /dev/mmcblk0p10 2>&1; echo "e2fsck p10 (2nd) rc=$?"
+    e2fsck_rc=$?; [ "$e2fsck_rc" -le 2 ] || exit "$e2fsck_rc"
+    echo "Running: bootctrl set-active-boot-slot 0"
     bootctrl set-active-boot-slot 0
+    echo "Running: fw_setenv boot_slot 1"
     fw_setenv boot_slot 1
     echo "Switching to Partition A"
 fi
