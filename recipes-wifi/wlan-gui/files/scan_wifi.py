@@ -36,8 +36,6 @@ def scan_ssids():
                 if re.search(r'RSN:\s+\* Version: 1', line):
                     auth_match = re.search(r'Authentication suites: (.+)', line)
                     auth = auth_match.group(1).strip()
-                    if auth == "PSK SAE":
-                        auth = "PSK"
                 else:
                     auth = ""
                 ssid_dict[ssid] = auth

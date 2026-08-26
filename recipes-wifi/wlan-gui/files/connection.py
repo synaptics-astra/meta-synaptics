@@ -1,6 +1,7 @@
 import os
 import subprocess
 import time
+from collections import namedtuple
 
 def check_command(command, output):
     if output:
@@ -34,6 +35,97 @@ def is_authenticated():
     status_output = run_command("wpa_cli -i wlan0 status")
     return "wpa_state=COMPLETED" in status_output
 
+# --- WPA supplicant security profiles ---------------------------------------
+# Table-driven security selection. Each profile describes how to build the
+# wpa_supplicant network block for a given auth type.
+#   name        : label used in logs
+#   match       : predicate (auth, psk) -> bool; first matching profile wins
+#   key_mgmt    : value for the key_mgmt= line
+#   ieee80211w  : PMF level (None omits the line; 1 = optional, 2 = required)
+#   psk_style   : "none"   -> no psk line (open network)
+#                 "raw"    -> psk=<hash>        (PSK hash, unquoted)
+#                 "quoted" -> psk="<password>"  (SAE, plain password)
+#
+# To support a new auth/PMF combination, add ONE line to SECURITY_PROFILES.
+# Order matters: profiles are evaluated top to bottom, so put more specific
+# matches before the generic WPA-PSK fallback at the end.
+SecurityProfile = namedtuple(
+    "SecurityProfile", ["name", "match", "key_mgmt", "ieee80211w", "psk_style"]
+)
+
+# Mapping of RSN "Authentication suites" -> wpa_supplicant settings:
+#   Authentication suites   RSN Capabilities   key_mgmt                  ieee80211w
+#   PSK                     0x0000 (no MFP)    WPA-PSK                   0
+#   PSK + SHA-256           MFP-capable        WPA-PSK WPA-PSK-SHA256    1
+#   SAE                     MFP-required       SAE                       2
+#   PSK + SAE               MFP-capable        WPA-PSK SAE               1
+SECURITY_PROFILES = [
+    SecurityProfile(
+        "OPEN",
+        lambda auth, psk: psk == "",
+        "NONE",
+        None,
+        "none"
+    ),
+
+    SecurityProfile(
+        "SAE",
+        lambda auth, psk: "SAE" in auth and "PSK" not in auth,
+        "SAE",
+        2,
+        "quoted"
+    ),
+
+    SecurityProfile(
+        "PSK-SAE",
+        lambda auth, psk: "SAE" in auth and "PSK" in auth,
+        "WPA-PSK SAE",
+        1,
+        "quoted"      # <-- changed from raw
+    ),
+
+    SecurityProfile(
+        "PSK-SHA256",
+        lambda auth, psk: "SHA-256" in auth or "SHA256" in auth,
+        "WPA-PSK WPA-PSK-SHA256",
+        1,
+        "raw"
+    ),
+
+    SecurityProfile(
+        "WPA-PSK",
+        lambda auth, psk: True,
+        "WPA-PSK",
+        0,
+        "raw"
+    ),
+]
+
+def _select_security_profile(auth, psk):
+    for profile in SECURITY_PROFILES:
+        if profile.match(auth, psk):
+            return profile
+    return SECURITY_PROFILES[-1]
+
+def _build_wpa_config(ssid, psk, profile):
+    lines = [
+        "ctrl_interface=/var/run/wpa_supplicant",
+        "ctrl_interface_group=0",
+        "update_config=1",
+        "network={",
+        f'    ssid="{ssid}"',
+    ]
+    if profile.psk_style == "raw":
+        lines.append(f"    psk={psk}")
+    elif profile.psk_style == "quoted":
+        lines.append(f'    psk="{psk}"')
+    lines.append(f"    key_mgmt={profile.key_mgmt}")
+    lines.append("    scan_ssid=1")
+    if profile.ieee80211w is not None:
+        lines.append(f"    ieee80211w={profile.ieee80211w}")
+    lines.append("}")
+    return "\n".join(lines) + "\n"
+
 def wifi_connection(ssid, psk, auth, password):
     run_command("ifconfig wlan0 up")
     run_command("killall udhcpc")
@@ -47,42 +139,9 @@ def wifi_connection(ssid, psk, auth, password):
         return False
     interface = result.stdout.strip()
     config_file = f"/etc/wpa_supplicant/wpa_supplicant-{interface}.conf"
-    ssid_t = '"' + ssid + '"'
-    if 'PSK' in auth or len(psk) == 0:
-        if psk == "":
-                config_content = f"""ctrl_interface=/var/run/wpa_supplicant
-        ctrl_interface_group=0
-        update_config=1
-        network={{
-            ssid={ssid_t}
-            key_mgmt=NONE
-            scan_ssid=1
-        }}
-        """
-        else:
-            config_content = f"""ctrl_interface=/var/run/wpa_supplicant
-            ctrl_interface_group=0
-    update_config=1
-        network={{
-            ssid={ssid_t}
-            psk={psk}
-            key_mgmt=WPA-PSK
-            scan_ssid=1
-        }}
-        """
-    else:
-        config_content = f"""
-            ctrl_interface=/var/run/wpa_supplicant
-            ctrl_interface_group=0
-            update_config=1
-            network={{
-                ssid={ssid_t}
-                psk="{psk}"
-                key_mgmt=SAE
-                scan_ssid=1
-                ieee80211w=2
-            }}
-        """
+    profile = _select_security_profile(auth, psk)
+    print(f"[AUTH] {profile.name} network for '{ssid}' (auth='{auth}')")
+    config_content = _build_wpa_config(ssid, psk, profile)
     print("config file: ", config_content)
     with open(config_file, "w") as f:
         f.write(config_content)

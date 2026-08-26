@@ -311,7 +311,7 @@ class WiFiManager(QWidget):
             self.psk = extract_psk()
             if self.psk is False:
                 return
-        if 'SAE' in self.ssid_dict[self.selected_ssid] and 'PSK' not in self.ssid_dict[self.selected_ssid]:
+        if 'SAE' in self.ssid_dict[self.selected_ssid]:
             connection_status = connection.wifi_connection(self.selected_ssid, self.password_input.text(), self.ssid_dict[self.selected_ssid], self.password_input.text())
         else:
             connection_status = connection.wifi_connection(self.selected_ssid, self.psk, self.ssid_dict[self.selected_ssid], self.password_input.text())
