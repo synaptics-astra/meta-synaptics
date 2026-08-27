@@ -10,6 +10,8 @@ include conf/machine/include/soc-family.inc
 SERIAL_CONSOLES = "115200;ttyS0"
 
 IMAGE_CLASSES += "image_synaimg"
+# image_wic_synasd is only active if "wic" is added to IMAGE_FSTYPES.
+IMAGE_CLASSES += "image_wic_synasd"
 IMAGE_FSTYPES ?= "synaimg"
 
 KERNEL_IMAGETYPE ?= "Image"

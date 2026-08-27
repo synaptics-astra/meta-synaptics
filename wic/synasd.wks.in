@@ -1,0 +1,5 @@
+# Placeholder only: content is replaced at build time by
+# synasdimg_generate_wks() in image_wic_synasd.bbclass, which builds the
+# partition list from ${DEPLOY_DIR_IMAGE}/emmc_part_list and
+# emmc_image_list (the same data IMAGE_CMD:synaimg uses), so the SD card
+# partition layout is never hardcoded in this repo.
