@@ -1,4 +1,4 @@
-FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
+FILESEXTRAPATHS:prepend := "${THISDIR}/files:${THISDIR}/../../recipes-bsp/images/swupdate-image-generation-common:"
 
 SRC_URI:append = " \
     file://09-swupdate-args.in \
@@ -9,6 +9,7 @@ SRC_URI:append = " \
     file://astra-swupdate.cfg \
     file://cfi.cfg \
     file://0001-support-erase-full-mtd-for-flash_write_nand.patch \
+    file://demo.cert.pem \
 "
 
 do_install:append() {
@@ -23,5 +24,6 @@ do_install:append() {
         install -m 0755 ${WORKDIR}/swupdate-wrapper ${D}${bindir}/swupdate-wrapper
     fi
 
+    install -Dm 0644 ${WORKDIR}/demo.cert.pem ${D}${sysconfdir}/swupdate.pem
     ln -s ${bindir}/swupdate-wrapper ${D}${bindir}/update
 }

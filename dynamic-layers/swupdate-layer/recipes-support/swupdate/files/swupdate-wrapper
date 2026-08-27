@@ -8,9 +8,9 @@ if [[ "$@" == *"-h"* || "$@" == *"-v"* || "$@" == *"-g"* ]]; then
     # Run swupdate without piping to swupdate-progress
     /usr/bin/swupdate $selection "$@"
 else
-    # Run swupdate with progress
-    /usr/bin/swupdate $selection "$@" | /usr/bin/swupdate-progress
+    # -e triggers reboot on success; covers both standalone and daemon-forwarded installs
+    /usr/bin/swupdate $selection "$@" | /usr/bin/swupdate-progress -e "reboot"
 fi
- 
-exit_status=$?
+
+exit_status=${PIPESTATUS[0]}
 echo "swupdate exited with status: $exit_status" >> /var/log/swupdate.log

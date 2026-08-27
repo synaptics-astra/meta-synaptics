@@ -16,3 +16,5 @@ else
     selection="-e stable,copy1"
     echo "$selection"
 fi
+
+SWUPDATE_ARGS="-v ${SWUPDATE_EXTRA_ARGS} $selection"
