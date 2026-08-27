@@ -7,12 +7,16 @@ SWUPDATE_INSTALL = " \
     swupdate-tools \
     swupdate-tools-hawkbit \
     swupdate-tools-ipc \
+    swupdate-www \
     libubootenv \
     libubootenv-bin \
     swu-conf \
 "
 
-IMAGE_INSTALL:append = " \
+OVERRIDES .= ":${@'rescue' if d.getVar('ENABLE_RESCUE_MODE') == '1' else 'dualcopy'}"
+
+# swupdate stack is only needed in dual-copy mode; rescue image carries its own swupdate
+IMAGE_INSTALL:append:dualcopy = " \
     ${SWUPDATE_INSTALL} \
 "
 
