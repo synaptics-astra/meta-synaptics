@@ -19,6 +19,17 @@ do_compile:prepend () {
 
     . ${CONFIG_FILE}
 
+    if TARGET_ARCH == "arm" or TARGET_ARCH == "aarch64"; then
+        if ${@bb.utils.contains('DISTRO_FEATURES', 'smp', 'true', 'false', d)}; then
+            if [ "${CONFIG_SMP_OFF}" = "y" ] ; then
+                bbfatal "Error: smp is enabled, But CONFIG_SMP_OFF is set!"
+            fi
+        else
+            if [ "${CONFIG_SMP_OFF}" != "y" ] ; then
+                bbfatal "Error: smp is disabled, But CONFIG_SMP_OFF is not set!"
+            fi
+        fi
+    fi
     export CONFIG_GENX_IMG_PY
     export CONFIG_GENX_IMG_V3_PY
 
