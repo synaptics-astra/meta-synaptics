@@ -38,22 +38,16 @@ software =
                 sha256 = "$swupdate_get_sha256(boot.subimg)";
             },
             {
-                filename = "firmware.subimg";
-                type = "raw";
-                device = "/dev/mmcblk0p7";
-                sha256 = "$swupdate_get_sha256(firmware.subimg)";
-            },
-            {
                 filename = "@@SYNA_IMAGE_NAME@@-@@MACHINE@@.rootfs.ext4.gz"
                 type = "raw";
                 compressed = "zlib";
-                device = "/dev/mmcblk0p8";
+                device = "/dev/mmcblk0p7";
                 sha256 = "$swupdate_get_sha256(@@SYNA_IMAGE_NAME@@-@@MACHINE@@.rootfs.ext4.gz)";
             },
             {
                 filename = "fastlogo.subimg";
                 type = "raw";
-                device = "/dev/mmcblk0p9";
+                device = "/dev/mmcblk0p8";
                 sha256 = "$swupdate_get_sha256(fastlogo.subimg)";
             }
         );

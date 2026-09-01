@@ -5,7 +5,6 @@
 7M              tzk_a                   default         default         none
 16M             bl_a                    default         default         none
 32M             boot_a                  default         default         none
-32M             firmware_a              default         default         none
 3072M           rootfs_a                default         default         none
 16M             fastlogo_a              default         default         none
 2M              devinfo                 erase           default         none
