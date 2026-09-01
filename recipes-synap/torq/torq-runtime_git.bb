@@ -58,7 +58,7 @@ EXTRA_OECMAKE:append = " \
 do_compile:prepend() {
     mkdir -p ${B}/third_party/iree/runtime/bindings/python/iree/_runtime_libs
 }
-OECMAKE_TARGET_COMPILE = "iree-run-module iree_runtime_unified iree_runtime_bindings_python_PyExtRt"
+OECMAKE_TARGET_COMPILE = "iree_.._.._runtime_tools_torq-run-module iree_runtime_unified iree_runtime_bindings_python_PyExtRt"
 
 IREE_BUILD_DIR ?= "${B}"
 DEP_LIBS = " \
@@ -118,7 +118,7 @@ addtask combine_staticlib after do_compile before do_install
 do_install() {
     # Install binary
     install -d ${D}${bindir}
-    install -m 0755 ${B}/third_party/iree/tools/iree-run-module ${D}${bindir}/
+    install -m 0755 ${B}/runtime/tools/torq-run-module ${D}${bindir}/
 
     # Install static library
     install -d ${D}${libdir}
@@ -182,7 +182,7 @@ do_install:append() {
 
 PACKAGES += "${PN}-python"
 FILES:${PN} += " \
-    ${bindir}/iree-run-module \
+    ${bindir}/torq-run-module \
 "
 
 FILES:${PN}-staticdev += "${libdir}/libiree_runtime_unified.a"
