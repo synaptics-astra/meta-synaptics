@@ -17,7 +17,10 @@ IMAGE_INSTALL:append = " \
 "
 
 #Only compiles if ENABLE_RESCUE_MODE = "1" in local.conf
-IMAGE_INSTALL:append = "${@' astra-rescue e2fsprogs-mke2fs' if d.getVar('ENABLE_RESCUE_MODE') == '1' else ''}"
+IMAGE_INSTALL:append = "${@' astra-rescue astra-rescue-service e2fsprogs-mke2fs' if d.getVar('ENABLE_RESCUE_MODE') == '1' else ''}"
+# The NAND rescue package is part of swupdate-image for the sl261xnand
+# machines.  Keep it out of astra-media on those machines.
+IMAGE_INSTALL:remove:sl261xnand = " astra-rescue-service"
 do_image[depends] += "${@bb.utils.contains('ENABLE_RESCUE_MODE', '1', 'swupdate-image:do_image_complete', '', d)}"
 
 IMAGE_INSTALL:remove:slxusb = "${SWUPDATE_INSTALL}"

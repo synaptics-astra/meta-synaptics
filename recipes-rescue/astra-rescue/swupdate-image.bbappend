@@ -33,5 +33,9 @@ IMAGE_INSTALL:append = " \
 
 IMAGE_INSTALL:append:sl1620 = " linux-firmware-syna"
 
+# The NAND rescue files are installed in swupdate-image, rather than
+# astra-media, for the sl261xnand machines.
+IMAGE_INSTALL:append:sl261xnand = " astra-rescue-service synasdk-bootctrl"
+
 # Add cpio.gz to image formats, forcefully
 IMAGE_FSTYPES:forcevariable += " cpio.gz"

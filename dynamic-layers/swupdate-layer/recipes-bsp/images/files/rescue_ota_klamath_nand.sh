@@ -7,7 +7,7 @@ source "${SCRIPT_DIR}/swupdate_cert_utils.sh"
 OUTPUT_DIR=$1
 RESCUE_OTA="${OUTPUT_DIR}/RESCUE_OTA"
 mkdir -p ${RESCUE_OTA}
-#POST_SCRIPT_FILE="${RESCUE_OTA}/post.sh"
+POST_SCRIPT_FILE="${RESCUE_OTA}/post.sh"
 SW_DESCRIPTION_FILE="${RESCUE_OTA}/sw-description"
 SWU_IMAGE="${OUTPUT_DIR}/rescue.swu"
 
@@ -32,6 +32,15 @@ HASH_ROOTFS=$(sha256sum "$RESCUE_OTA/$ROOTFS" | awk '{ print $1 }')
 HASH_PREBL=$(sha256sum "$RESCUE_OTA/$PREBL" | awk '{ print $1 }')
 HASH_CMBOOT=$(sha256sum "$RESCUE_OTA/$CMBOOT" | awk '{ print $1 }')
 
+cat << 'EOF' > $POST_SCRIPT_FILE
+#!/bin/sh
+
+bootctrl set-active-boot-slot $1
+echo "Switching to Partition $1"
+EOF
+
+POST_HASH=$(sha256sum "${POST_SCRIPT_FILE}" | awk '{ print $1 }')
+
 # content of sw-description file (Must be modified as per needs)
 cat << EOF > $SW_DESCRIPTION_FILE
 software =
@@ -40,6 +49,7 @@ software =
 	description = "SWUpdate package for Astra platform";
 	${MACHINE} = {
 		hardware-compatibility: [ "1.0" ];
+		bootloader_state_marker = false;
 		slot_a: {
 			images: (
 				{
@@ -82,6 +92,14 @@ software =
 					erase-full-mtd = true;
 					sha256 = "$HASH_ROOTFS";
 				},
+			);
+			scripts:(
+			{
+				filename = "post.sh";
+				data = "0";
+				type = "postinstall";
+				sha256 = "${POST_HASH}";
+			}
 			);
 		};
 		slot_b: {
@@ -128,6 +146,14 @@ software =
 				sha256 = "$HASH_ROOTFS";
 			},
 			);
+			scripts:(
+			{
+				filename = "post.sh";
+				data = "1";
+				type = "postinstall";
+				sha256 = "${POST_HASH}";
+			}
+			);
 		};
 		rootfs: {
 			images: (
@@ -167,7 +193,7 @@ echo "Creating SWU image with cpio..."
             exit 1
         fi
         #CPIO ARCHIVE (Remove or include the images in the below command as per the requirement)
-        (echo sw-description; echo sw-description.sig; find . -name "$PREBL" -o -name "$CMBOOT" -o -name "$ROOTFS") | cpio -o --format=newc > $SWU_IMAGE
+        (echo sw-description; echo sw-description.sig; find . \( -name "$PREBL" -o -name "$CMBOOT" -o -name "$ROOTFS" -o -name "post.sh" \)) | cpio -o --format=newc > $SWU_IMAGE
     elif [ $2 -eq 2 ]; then
         if [ ! -f public.pem ]; then
             echo "test" > passout
@@ -188,18 +214,18 @@ echo "Creating SWU image with cpio..."
                 exit 1
         fi
         #CPIO ARCHIVE (Remove or include the images in the below command as per the requirement)
-        (echo sw-description; echo sw-description.sig; find . -name "$PREBL" -o -name "$CMBOOT" -o  -name "$ROOTFS") | cpio -o --format=newc > $SWU_IMAGE
+        (echo sw-description; echo sw-description.sig; find . \( -name "$PREBL" -o -name "$CMBOOT" -o -name "$ROOTFS" -o -name "post.sh" \)) | cpio -o --format=newc > $SWU_IMAGE
     elif [ $2 -eq 3 ]; then
         generate_swupdate_cert || exit 1
 
         openssl cms -sign -in  sw-description -out sw-description.sig -signer mycert.cert.pem \
         -inkey mycert.key.pem -outform DER -nosmimecap -binary
         #CPIO ARCHIVE (Remove or include the images in the below command as per the requirement)
-        (echo sw-description; echo sw-description.sig; find . -name "$PREBL" -o -name "$CMBOOT" -o  -name "$ROOTFS") | cpio -o --format=newc > $SWU_IMAGE
+        (echo sw-description; echo sw-description.sig; find . \( -name "$PREBL" -o -name "$CMBOOT" -o -name "$ROOTFS" -o -name "post.sh" \)) | cpio -o --format=newc > $SWU_IMAGE
 
     else
         #CPIO ARCHIVE (Remove or include the images in the below command as per the requirement)
-        (echo sw-description; find . -name "$PREBL" -o -name "$CMBOOT" -o  -name "$ROOTFS") | cpio -o --format=newc > $SWU_IMAGE
+        (echo sw-description; find . \( -name "$PREBL" -o -name "$CMBOOT" -o -name "$ROOTFS" -o -name "post.sh" \)) | cpio -o --format=newc > $SWU_IMAGE
     fi
     if [ $? -eq 0 ]; then
         echo "SWU image created successfully: ${SWU_IMAGE}"

@@ -6,12 +6,9 @@ python __anonymous() {
         raise bb.parse.SkipRecipe("astra-rescue is disabled (ENABLE_RESCUE_MODE != 1)")
 }
 
-inherit allarch systemd
+inherit allarch
 
 DEPENDS += "virtual/kernel swupdate-image linux-syna core-image-initramfs-boot"
-
-SRC_URI += "file://astra-rescue.service \
-	    file://rescue-handler"
 
 # Ensure it produces a package
 PACKAGES = "${PN}"
@@ -39,26 +36,10 @@ do_install() {
     gzip -c -1 "$KERNEL_FILE" > ${D}/rescue/Image-${MACHINE}.gz
     install -m 0644 "$DTB_FILE" ${D}/rescue/rescue-${MACHINE}.dtb
     install -m 0644 "$INITRAMFS_FILE" ${D}/rescue/rescue-${MACHINE}.rootfs.cpio.gz
-
-    # Install the script into /etc
-    install -d ${D}${sysconfdir}
-    install -m 0755 ${WORKDIR}/rescue-handler ${D}${sysconfdir}/rescue-handler
-
-    device="/dev/mmcblk0p2"
-    if [ "${MACHINE}" = "sl2619nand" ]; then
-        device="/dev/ubi0_1"
-    fi
-    # Install systemd service
-    install -d ${D}${systemd_system_unitdir}
-    install -m 0644 ${WORKDIR}/astra-rescue.service ${D}${systemd_system_unitdir}/
-    sed -i -e "s,@DEVICE@,${device},g" ${D}${systemd_system_unitdir}/astra-rescue.service
 }
 
 # Ensure files go into the main package
-FILES:${PN} = "/rescue ${systemd_system_unitdir}/astra-rescue.service ${sysconfdir}/rescue-handler"
+FILES:${PN} = "/rescue"
 
 # Skip QA warnings about FHS non-standard paths
 INSANE_SKIP:${PN} += "installed-vs-shipped"
-
-# Enable systemd service
-SYSTEMD_SERVICE:${PN} = "astra-rescue.service"
