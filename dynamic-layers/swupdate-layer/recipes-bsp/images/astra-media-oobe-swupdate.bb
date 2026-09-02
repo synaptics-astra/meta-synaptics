@@ -15,6 +15,7 @@ python __anonymous() {
     d.setVar("SWU_IMAGE_GENERATION", mode)
 }
 
+# bitbake's override-based FILESPATH already tries ${SWU_IMAGE_GENERATION}/<override>/ (e.g. klamath/) before the generic files
 FILESEXTRAPATHS:prepend := "${THISDIR}/${SWU_IMAGE_GENERATION}:"
 
 SRC_URI = " \
@@ -44,12 +45,16 @@ SWUPDATE_IMAGES = " \
 	fastlogo \
 "
 
+# klamath-family machines (e.g. sl2619) have an extra sysmgr partition pair
+SWUPDATE_IMAGES:append:klamath = " sysmgr"
+
 SWUPDATE_IMAGES_FSTYPES[preboot] = ".subimg"
 SWUPDATE_IMAGES_FSTYPES[key] = ".subimg"
 SWUPDATE_IMAGES_FSTYPES[tzk] = ".subimg"
 SWUPDATE_IMAGES_FSTYPES[bl] = ".subimg"
 SWUPDATE_IMAGES_FSTYPES[boot] = ".subimg"
 SWUPDATE_IMAGES_FSTYPES[fastlogo] = ".subimg"
+SWUPDATE_IMAGES_FSTYPES[sysmgr] = ".subimg"
 
 python () {
     image = d.expand('${SYNA_IMAGE_NAME}-${MACHINE}')
