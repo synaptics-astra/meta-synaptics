@@ -15,3 +15,4 @@ conf/machine/sl2619usb.conf
 conf/machine/sl2619-coralboard.conf
 conf/machine/sl2619xspi.conf
 conf/machine/sl2615nand.conf
+conf/machine/sl2619-coralboard-xspi.conf
