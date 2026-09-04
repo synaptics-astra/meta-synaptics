@@ -21,7 +21,7 @@ do_compile[noexec] = "1"
 do_install() {
     # Install the script into /etc
     install -d ${D}${sysconfdir}
-    install -m 0755 ${UNPACKDIR}/rescue-handler ${D}${sysconfdir}/rescue-handler
+    install -m 0755 ${WORKDIR}/rescue-handler ${D}${sysconfdir}/rescue-handler
 
     device="/dev/mmcblk0p2"
     if [ "${MACHINE}" = "sl2619nand" ]; then
@@ -29,7 +29,7 @@ do_install() {
     fi
     # Install systemd service
     install -d ${D}${systemd_system_unitdir}
-    install -m 0644 ${UNPACKDIR}/astra-rescue.service ${D}${systemd_system_unitdir}/
+    install -m 0644 ${WORKDIR}/astra-rescue.service ${D}${systemd_system_unitdir}/
     sed -i -e "s,@DEVICE@,${device},g" ${D}${systemd_system_unitdir}/astra-rescue.service
 }
 
