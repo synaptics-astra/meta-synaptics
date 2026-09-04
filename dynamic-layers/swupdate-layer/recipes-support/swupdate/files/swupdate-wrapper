@@ -8,9 +8,13 @@ if [[ "$@" == *"-h"* || "$@" == *"-v"* || "$@" == *"-g"* ]]; then
     # Run swupdate without piping to swupdate-progress
     /usr/bin/swupdate $selection "$@"
 else
-    # -e triggers reboot on success; covers both standalone and daemon-forwarded installs
-    /usr/bin/swupdate $selection "$@" | /usr/bin/swupdate-progress -e "reboot"
+    # Force standalone mode: forwarding through the running daemon's IPC hangs
+    # (confirmed independent of progress-listener count), so stop the daemon,
+    # let swupdate install directly, then restore the daemon for web UI/hawkbit.
+    systemctl stop swupdate.socket 2>/dev/null
+    systemctl stop swupdate.service 2>/dev/null
+    /usr/bin/swupdate $selection "$@" | /usr/bin/swupdate-progress -r -w
+    exit_status=${PIPESTATUS[0]}
+    systemctl start swupdate.socket 2>/dev/null
 fi
-
-exit_status=${PIPESTATUS[0]}
 echo "swupdate exited with status: $exit_status" >> /var/log/swupdate.log
