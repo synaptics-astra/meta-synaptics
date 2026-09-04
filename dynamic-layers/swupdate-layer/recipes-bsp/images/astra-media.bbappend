@@ -28,6 +28,8 @@ IMAGE_INSTALL:remove:sl261xnand = " astra-rescue-service"
 do_image[depends] += "${@bb.utils.contains('ENABLE_RESCUE_MODE', '1', 'swupdate-image:do_image_complete', '', d)}"
 
 IMAGE_INSTALL:remove:slxusb = "${SWUPDATE_INSTALL}"
+IMAGE_INSTALL:remove:slxnand = "${SWUPDATE_INSTALL}"
+PACKAGE_EXCLUDE:slxnand += " openssh openssh-sshd openssh-scp util-linux-lsblk udev-extraconf chrony rescue-support"
 
 # Include dependencies and SWUpdate
 inherit swupdate
