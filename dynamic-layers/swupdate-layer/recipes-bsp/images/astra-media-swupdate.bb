@@ -2,7 +2,8 @@ SUMMARY = "SWUpdate image for astra-media"
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
 
-SYNA_SDK_VERSION = "2.2.0"
+# fall back to the version embedded in ASTRA_VERSION (e.g. "scarthgap_6.12_v2.5.0" -> "2.5.0") when SYNA_SDK_REVISION is unset
+SYNA_SDK_VERSION = "${@d.getVar('SYNA_SDK_REVISION') or d.getVar('ASTRA_VERSION').rsplit('_v', 1)[-1]}"
 SYNA_IMAGE_NAME = "astra-media"
 SWU_IMAGE_GENERATION_COMMON = "swupdate-image-generation-common"
 
