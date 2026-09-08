@@ -7,6 +7,11 @@ remove_swupdate_init_script () {
     rm -f ${IMAGE_ROOTFS}/etc/init.d/swupdate
 }
 
+# swupdate-image only inherits image.bbclass (not core-image.bbclass), so
+# "tools-debug" is never a valid IMAGE_FEATURE here even if it's set globally
+# via EXTRA_IMAGE_FEATURES in local.conf.
+IMAGE_FEATURES:remove = "tools-debug"
+
 # Add extra packages to the rootfs
 IMAGE_INSTALL += "kernel-modules \
 	openssh \
