@@ -2,16 +2,22 @@
 
 mount_location=$1
 
-if cat /proc/cmdline| grep mmcblk1; then
-  root_block=mmcblk1
-  root_device=/dev/${root_block}
-elif cat /proc/cmdline| grep mmcblk0; then
-  root_block=mmcblk0
-  root_device=/dev/${root_block}
-else
+for argument in $(cat /proc/cmdline); do
+  case ${argument} in
+    root=/dev/mmcblk[0-9]*p[0-9]*)
+      root_block=${argument#root=/dev/}
+      root_block=${root_block%p*}
+      break
+      ;;
+  esac
+done
+
+if [ -z "${root_block}" ]; then
   echo "Not boot from mmc!"
   exit 1
 fi
+
+root_device=/dev/${root_block}
 
 factory_dev=`fdisk -lx|grep factory_setting|grep $root_block|awk '{print $1}'`
 factory_dev_service_name=`echo ${factory_dev}|cut -c2-|sed 's/\//-/'`
