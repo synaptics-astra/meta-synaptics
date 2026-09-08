@@ -55,6 +55,8 @@ EXTRA_OECMAKE:append = " \
   -Dnanobind_DIR=${RECIPE_SYSROOT}/usr/nanobind/cmake \
   -DPython3_EXECUTABLE:FILEPATH=${RECIPE_SYSROOT_NATIVE}/usr/bin/python3-native/python3 \
 "
+TUNE_CCARGS:remove = "-mcpu=cortex-a55+crypto"
+TUNE_CCARGS += "-mtune=cortex-a55"
 do_compile:prepend() {
     mkdir -p ${B}/third_party/iree/runtime/bindings/python/iree/_runtime_libs
 }
