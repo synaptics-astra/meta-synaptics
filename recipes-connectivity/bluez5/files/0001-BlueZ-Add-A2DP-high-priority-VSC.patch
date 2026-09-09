@@ -1,0 +1,225 @@
+From 800e6b85f03306ac28773982335912950e5d44b3 Mon Sep 17 00:00:00 2001
+From: Sam Hsu <Sam.Hsu@synaptics.com>
+Date: Mon, 7 Sep 2026 23:45:35 +0800
+Subject: [PATCH] BlueZ: Add Synaptics A2DP priority VSC support
+
+Upstream-Status: Inappropriate [OEM specific VSC modification]
+---
+ lib/hci.c                 | 96 ++++++++++++++++++++++++++++++++++++++++++++++
+ lib/hci.h                 | 13 +++++++
+ profiles/audio/avdtp.c    | 39 +++++++++++++++++++
+ src/bluetooth.service.in  |  2 +-
+ 4 files changed, 149 insertions(+), 1 deletion(-)
+
+diff --git a/lib/hci.c b/lib/hci.c
+index bd735a4..7d3d225 100644
+--- a/lib/hci.c
++++ b/lib/hci.c
+@@ -1089,6 +1089,102 @@ int hci_close_dev(int dd)
+ /* HCI functions that require open device
+  * dd - Device descriptor returned by hci_open_dev. */
+ 
++int get_connection_handle_from_BDA(int dd, const bdaddr_t *bdaddr)
++{
++	struct hci_conn_info_req *cr;
++	int handle;
++
++	cr = malloc(sizeof(*cr) + sizeof(struct hci_conn_info));
++	if (!cr) {
++		fprintf(stderr, "A2DP VSC: cannot allocate connection info\n");
++		return -1;
++	}
++
++	bacpy(&cr->bdaddr, bdaddr);
++	cr->type = ACL_LINK;
++	if (ioctl(dd, HCIGETCONNINFO, (unsigned long) cr) < 0) {
++		fprintf(stderr, "A2DP VSC: HCIGETCONNINFO failed: %s (%d)\n",
++						strerror(errno), errno);
++		handle = -1;
++	} else {
++		handle = cr->conn_info->handle;
++		fprintf(stderr, "A2DP VSC: ACL handle=0x%04x\n", handle);
++	}
++	free(cr);
++	return handle;
++}
++
++int synaptics_write_A2DP_Connection(int dd, uint16_t handle, uint8_t priority,
++							uint8_t direction)
++{
++	struct hci_request rq;
++	evt_write_a2dp_connection evt;
++	write_a2dp_connection_cp cp;
++
++	cp.handle = handle;
++	cp.priority = priority;
++	cp.direction = direction;
++
++	memset(&rq, 0, sizeof(rq));
++	rq.ogf    = OGF_VENDOR_CMD;
++	rq.ocf    = OCF_WRITE_A2DP_CONNECTION;
++	rq.cparam = &cp;
++	rq.clen   = WRITE_A2DP_CONNECTION_SIZE;
++	rq.event  = EVT_CMD_STATUS;
++	rq.rparam = &evt;
++	rq.rlen   = EVT_WRITE_A2DP_CONNECTION_SIZE;
++
++	fprintf(stderr, "A2DP VSC: send opcode=0xfd1a dd=%d handle=0x%04x priority=%u direction=%u\n",
++			dd, handle, priority, direction);
++	if (hci_send_req(dd, &rq, 1000) < 0) {
++		fprintf(stderr, "A2DP VSC: send failed: %s (%d)\n",
++						strerror(errno), errno);
++		return -1;
++	}
++
++	if (evt.status) {
++		fprintf(stderr, "A2DP VSC: controller returned status=0x%02x\n",
++				evt.status);
++		errno = EIO;
++		return -1;
++	}
++
++	fprintf(stderr, "A2DP VSC: command completed successfully\n");
++	return 0;
++}
++
++/* Priority            : 0x00-Normal ACL,  0x01-A2DP ;
++ * A2DP_Data_Direction : 0x00-A2DP_Source, 0x01-A2DP Sink */
++void synaptics_A2DP_link(const bdaddr_t *bdaddr, uint8_t priority,
++							uint8_t direction)
++{
++	char address[18];
++	int handle;
++	int dev_id, dd;
++
++	ba2str(bdaddr, address);
++	dev_id = hci_get_route(NULL);
++	fprintf(stderr, "A2DP VSC: request peer=%s dev_id=%d priority=%u direction=%u\n",
++			address, dev_id, priority, direction);
++	if (dev_id < 0) {
++		fprintf(stderr, "A2DP VSC: no HCI route available\n");
++		return;
++	}
++
++	dd = hci_open_dev(dev_id);
++	if (dd < 0) {
++		fprintf(stderr, "A2DP VSC: open hci%d failed: %s (%d)\n",
++				dev_id, strerror(errno), errno);
++		return;
++	}
++
++	handle = get_connection_handle_from_BDA(dd, bdaddr);
++	if (handle >= 0)
++		synaptics_write_A2DP_Connection(dd, handle, priority, direction);
++
++	hci_close_dev(dd);
++}
++
+ int hci_send_cmd(int dd, uint16_t ogf, uint16_t ocf, uint8_t plen, void *param)
+ {
+ 	uint8_t type = HCI_COMMAND_PKT;
+diff --git a/lib/hci.h b/lib/hci.h
+index 50f385c..dc0ba6a 100644
+--- a/lib/hci.h
++++ b/lib/hci.h
+@@ -1734,6 +1734,19 @@ typedef struct {
+ /* Vendor specific commands */
+ #define OGF_VENDOR_CMD		0x3f
+ 
++#define OCF_WRITE_A2DP_CONNECTION			0x011A
++typedef struct {
++	uint16_t	handle;
++	uint8_t		priority;
++	uint8_t		direction;
++} __attribute__ ((packed)) write_a2dp_connection_cp;
++#define WRITE_A2DP_CONNECTION_SIZE 4
++
++typedef struct {
++	uint8_t		status;
++} __attribute__ ((packed)) evt_write_a2dp_connection;
++#define EVT_WRITE_A2DP_CONNECTION_SIZE 1
++
+ /* ---- HCI Events ---- */
+ 
+ #define EVT_INQUIRY_COMPLETE		0x01
+diff --git a/profiles/audio/avdtp.c b/profiles/audio/avdtp.c
+index 3667e08..53e7f6c 100644
+--- a/profiles/audio/avdtp.c
++++ b/profiles/audio/avdtp.c
+@@ -79,6 +79,13 @@
+ #define DISCONNECT_TIMEOUT 1
+ #define START_TIMEOUT 1
+ 
++#define A2DP_PRIORITY_NORMAL 0
++#define A2DP_PRIORITY_HIGH   1
++#define A2DP_DATA_DIRECTION_SOURCE 0
++#define A2DP_DATA_DIRECTION_SINK   1
++extern void synaptics_A2DP_link(const bdaddr_t *bdaddr, uint8_t priority,
++							uint8_t direction);
++
+ #if __BYTE_ORDER == __LITTLE_ENDIAN
+ 
+ struct avdtp_common_header {
+@@ -999,9 +1006,25 @@ static void avdtp_sep_set_state(struct avdtp *session,
+ 			avdtp_delay_report(session, stream, stream->delay);
+ 		break;
+ 	case AVDTP_STATE_OPEN:
++		if (sep->info.type == AVDTP_SEP_TYPE_SOURCE)
++			synaptics_A2DP_link(device_get_address(session->device),
++					A2DP_PRIORITY_NORMAL,
++					A2DP_DATA_DIRECTION_SOURCE);
++		else if (sep->info.type == AVDTP_SEP_TYPE_SINK)
++			synaptics_A2DP_link(device_get_address(session->device),
++					A2DP_PRIORITY_NORMAL,
++					A2DP_DATA_DIRECTION_SINK);
+ 		stream->starting = FALSE;
+ 		break;
+ 	case AVDTP_STATE_STREAMING:
++		if (sep->info.type == AVDTP_SEP_TYPE_SOURCE)
++			synaptics_A2DP_link(device_get_address(session->device),
++					A2DP_PRIORITY_HIGH,
++					A2DP_DATA_DIRECTION_SOURCE);
++		else if (sep->info.type == AVDTP_SEP_TYPE_SINK)
++			synaptics_A2DP_link(device_get_address(session->device),
++					A2DP_PRIORITY_HIGH,
++					A2DP_DATA_DIRECTION_SINK);
+ 		if (stream->start_timer) {
+ 			timeout_remove(stream->start_timer);
+ 			stream->start_timer = 0;
+@@ -1010,12 +1033,28 @@ static void avdtp_sep_set_state(struct avdtp *session,
+ 		break;
+ 	case AVDTP_STATE_CLOSING:
+ 	case AVDTP_STATE_ABORTING:
++		if (sep->info.type == AVDTP_SEP_TYPE_SOURCE)
++			synaptics_A2DP_link(device_get_address(session->device),
++					A2DP_PRIORITY_NORMAL,
++					A2DP_DATA_DIRECTION_SOURCE);
++		else if (sep->info.type == AVDTP_SEP_TYPE_SINK)
++			synaptics_A2DP_link(device_get_address(session->device),
++					A2DP_PRIORITY_NORMAL,
++					A2DP_DATA_DIRECTION_SINK);
+ 		if (stream->start_timer) {
+ 			timeout_remove(stream->start_timer);
+ 			stream->start_timer = 0;
+ 		}
+ 		break;
+ 	case AVDTP_STATE_IDLE:
++		if (sep->info.type == AVDTP_SEP_TYPE_SOURCE)
++			synaptics_A2DP_link(device_get_address(session->device),
++					A2DP_PRIORITY_NORMAL,
++					A2DP_DATA_DIRECTION_SOURCE);
++		else if (sep->info.type == AVDTP_SEP_TYPE_SINK)
++			synaptics_A2DP_link(device_get_address(session->device),
++					A2DP_PRIORITY_NORMAL,
++					A2DP_DATA_DIRECTION_SINK);
+ 		if (stream->start_timer) {
+ 			timeout_remove(stream->start_timer);
+ 			stream->start_timer = 0;
+		}
+diff --git a/src/bluetooth.service.in b/src/bluetooth.service.in
+index 6e413b7..6e413b8 100644
+--- a/src/bluetooth.service.in
++++ b/src/bluetooth.service.in
+@@ -13 +13 @@
+-CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_BIND_SERVICE
++CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_NET_BIND_SERVICE
