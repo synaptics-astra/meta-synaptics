@@ -30,6 +30,9 @@ do_compile:append() {
 }
 
 do_install:append() {
+    if [ -f ${D}${includedir}/torq-kernel-module/Module.symvers ]; then
+        sed -i -e "s|${TMPDIR}||g" ${D}${includedir}/torq-kernel-module/Module.symvers
+    fi
     rm -f ${D}/lib/modules/${KERNEL_VERSION}/extra/modules.order.* || true
 }
 
