@@ -53,7 +53,7 @@ CMDLINE_EMMC_BOOT:append = " ${CMDLINE_DEBUG}"
 
 CMDLINE:syna = "${CMDLINE_EMMC_BOOT}"
 
-inherit syna-security
+inherit syna-security syna-kernel-driver-patches
 require recipes-devtools/synasdk/synasdk-config.inc
 
 do_compile:append() {
