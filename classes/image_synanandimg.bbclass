@@ -20,6 +20,10 @@ EXTRA_FASTLOGO_DEPENDS:klamath = ""
 
 DEPENDS += "android-tools-native"
 
+MK_BLOCK0_TOOL = "mk_nandblock0_image"
+MK_BLOCK0_TOOL:klamath = "klamath-mk_nandblock0_image"
+BLOCK0_NAND_BLOCK_SIZE:klamath = "131072"
+BLOCK0_NAND_PAGE_SIZE:klamath = "2048"
 
 do_image_synanandimg[depends] += " \
     e2fsprogs-native:do_populate_sysroot \
@@ -227,9 +231,13 @@ IMAGE_CMD:synanandimg () {
     cp ${DEPLOY_DIR_IMAGE}/subimglayout ${SUBIMG_DIR}
 
 #Generate block0 subimg
-    num_blk_num=`expr ${CONFIG_NAND_BOOT_PART_SIZE} / ${CONFIG_NAND_BLOCK_SIZE}`
-    klamath-mk_nandblock0_image --page-size=${CONFIG_NAND_PAGE_SIZE} \
-                        --block-size=${CONFIG_NAND_BLOCK_SIZE} \
+    if [ ${BLOCK0_NAND_PAGE_SIZE} = "" ]; then
+        BLOCK0_NAND_BLOCK_SIZE=${CONFIG_NAND_BLOCK_SIZE}
+        BLOCK0_NAND_PAGE_SIZE=${CONFIG_NAND_PAGE_SIZE}
+    fi
+    num_blk_num=`expr ${CONFIG_NAND_BOOT_PART_SIZE} / ${BLOCK0_NAND_BLOCK_SIZE}`
+    ${MK_BLOCK0_TOOL} --page-size=${BLOCK0_NAND_PAGE_SIZE} \
+                        --block-size=${BLOCK0_NAND_BLOCK_SIZE} \
                         --ecc-strength=${CONFIG_NAND_ECC_STRENGTH} \
                         --nand-scrambler-en 0 \
                         --nand-blk-num=${num_blk_num} \
