@@ -398168,25 +398168,3 @@ index 8938091..aa79016 100644
  srcs-y += common/syna_setup.c
  srcs-y += common/syna_fastcall_entry.c
  srcs-y += common/tz_umem_mgr.c
-
-From b5793523321f8a70a0d54e8705f1e69e8c99a250 Mon Sep 17 00:00:00 2001
-From: Jingju Hou <Jingju.Hou@synaptics.com>
-Date: Mon, 7 Sep 2026 17:49:13 +0800
-Subject: [PATCH] syna: CFG_CORE_ASLR=y
-
-Change-Id: I3ce07015fb2af42bfc1c2425fab31ca3e01f2866
-Signed-off-by: Jingju Hou <Jingju.Hou@synaptics.com>
-
-diff --git a/core/arch/arm/plat-synaptics/conf.mk b/core/arch/arm/plat-synaptics/conf.mk
-index 64992da..b92407d 100644
---- a/core/arch/arm/plat-synaptics/conf.mk
-+++ b/core/arch/arm/plat-synaptics/conf.mk
-@@ -9,7 +9,7 @@ $(call force,CFG_ARM64_core,y)
- $(call force,CFG_CACHE_API,y)
- $(call force,CFG_8250_UART,y)
- $(call force,CFG_GIC,y)
--$(call force,CFG_CORE_ASLR,n)
-+$(call force,CFG_CORE_ASLR,y)
- $(call force,CFG_CORE_LARGE_PHYS_ADDR,y)
- $(call force,CFG_CORE_PREALLOC_EL0_TBLS,y)
- $(call force,CFG_CORE_RODATA_NOEXEC,y)
