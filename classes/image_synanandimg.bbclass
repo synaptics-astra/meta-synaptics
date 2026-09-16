@@ -261,8 +261,12 @@ IMAGE_CMD:synanandimg () {
 # Make rescue
     if [ "${ENABLE_RESCUE_MODE}" = "1" ]; then
         rescue_size=`grep -m1 rescue ${DEPLOY_DIR_IMAGE}/subimglayout | awk '{print $3}'`
-        #reserve 4% size for eraseblocks
-        max_erase_blks=`expr ${rescue_size} - ${rescue_size} / 100 \* 4`
+        #reserve 4% or 40B for eraseblocks
+        reserved_blocks=`expr ${rootfs_size} / 100 \* 4`
+        if [ ${reserved_blocks} -lt 40 ]; then
+            reserved_blocks=40
+        fi
+        max_erase_blks=`expr ${rescue_size} - ${reserved_blocks}`
         vol_size=`expr ${max_erase_blks} / ${mtbd_size2vol_size}`
         rm -rf ${DEPLOY_DIR_IMAGE}/rescue
         mkdir ${DEPLOY_DIR_IMAGE}/rescue
@@ -275,8 +279,12 @@ IMAGE_CMD:synanandimg () {
 
 # Make rootfs
     rootfs_size=`grep -m1 rootfs ${DEPLOY_DIR_IMAGE}/subimglayout | awk '{print $3}'`
-    #reserve 4% size for eraseblocks
-    max_erase_blks=`expr ${rootfs_size} - ${rootfs_size} / 100 \* 4`
+    #reserve 4% or 40B for eraseblocks
+    reserved_blocks=`expr ${rootfs_size} / 100 \* 4`
+    if [ ${reserved_blocks} -lt 40 ]; then
+        reserved_blocks=40
+    fi
+    max_erase_blks=`expr ${rootfs_size} - ${reserved_blocks}`
     #add boot subimg to rootfs
     rm -rf ${IMAGE_ROOTFS}/boot
     mkdir ${IMAGE_ROOTFS}/boot
