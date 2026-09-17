@@ -24,6 +24,9 @@ MK_BLOCK0_TOOL = "mk_nandblock0_image"
 MK_BLOCK0_TOOL:klamath = "klamath-mk_nandblock0_image"
 BLOCK0_NAND_BLOCK_SIZE:klamath = "131072"
 BLOCK0_NAND_PAGE_SIZE:klamath = "2048"
+#reserve 6% for 256M with 2k page size, 7% for 512M with 4k page size for eraseblocks
+BAD_BLOCKS_RESERVATION:2k256m = "7"
+BAD_BLOCKS_RESERVATION:4k512m = "6"
 
 do_image_synanandimg[depends] += " \
     e2fsprogs-native:do_populate_sysroot \
@@ -261,10 +264,13 @@ IMAGE_CMD:synanandimg () {
 # Make rescue
     if [ "${ENABLE_RESCUE_MODE}" = "1" ]; then
         rescue_size=`grep -m1 rescue ${DEPLOY_DIR_IMAGE}/subimglayout | awk '{print $3}'`
-        #reserve 4% or 40B for eraseblocks
+        #reserve 4% for 2k256m, 12 blocks for 4k512m
         reserved_blocks=`expr ${rescue_size} / 100 \* 4`
-        if [ ${reserved_blocks} -lt 40 ]; then
-            reserved_blocks=40
+        #make sure at least 12 blocks reserved for nand with 4k page size
+        #to avoid error
+        #ubi0 error: ubi_wl_init: no enough physical eraseblocks (-1, need 1)
+        if [ ${reserved_blocks} -lt 12 ]; then
+            reserved_blocks=12
         fi
         max_erase_blks=`expr ${rescue_size} - ${reserved_blocks}`
         vol_size=`expr ${max_erase_blks} / ${mtbd_size2vol_size}`
@@ -279,11 +285,8 @@ IMAGE_CMD:synanandimg () {
 
 # Make rootfs
     rootfs_size=`grep -m1 rootfs ${DEPLOY_DIR_IMAGE}/subimglayout | awk '{print $3}'`
-    #reserve 4% or 40B for eraseblocks
-    reserved_blocks=`expr ${rootfs_size} / 100 \* 4`
-    if [ ${reserved_blocks} -lt 40 ]; then
-        reserved_blocks=40
-    fi
+    #reserve ${BAD_BLOCKS_RESERVATION}% for rootfs
+    reserved_blocks=`expr ${rootfs_size} / 100 \* ${BAD_BLOCKS_RESERVATION}`
     max_erase_blks=`expr ${rootfs_size} - ${reserved_blocks}`
     #add boot subimg to rootfs
     rm -rf ${IMAGE_ROOTFS}/boot
