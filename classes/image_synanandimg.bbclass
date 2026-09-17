@@ -262,7 +262,7 @@ IMAGE_CMD:synanandimg () {
     if [ "${ENABLE_RESCUE_MODE}" = "1" ]; then
         rescue_size=`grep -m1 rescue ${DEPLOY_DIR_IMAGE}/subimglayout | awk '{print $3}'`
         #reserve 4% or 40B for eraseblocks
-        reserved_blocks=`expr ${rootfs_size} / 100 \* 4`
+        reserved_blocks=`expr ${rescue_size} / 100 \* 4`
         if [ ${reserved_blocks} -lt 40 ]; then
             reserved_blocks=40
         fi
