@@ -6,7 +6,7 @@ if [ "$device" = "/dev/ubi0_1" ]; then
     # Update default slot for update in /etc/swupdate.cfg
     bootslot=`bootctrl get-active-boot-slot|awk -F: '{print $2}'`
     if [ $bootslot -eq 1 ]; then
-        sed -i 's/select = \"sl2619nand,slot_b\"/select = \"sl2619nand,slot_a\"/' /etc/swupdate.cfg
+        sed -i 's/select = \"@MACHINE@,slot_b\"/select = \"@MACHINE@,slot_a\"/' /etc/swupdate.cfg
     fi
 
     # The NAND rescue partition is exposed after attaching the rescue MTD.
@@ -26,9 +26,9 @@ if [ "$device" = "/dev/ubi0_1" ]; then
         exit 1
     fi
 
-    cp /mnt/rootfs/rescue/Image-sl2619nand.gz /mnt/rescue/Image.gz
-    cp /mnt/rootfs/rescue/rescue-sl2619nand.dtb /mnt/rescue/board.dtb
-    cp /mnt/rootfs/rescue/rescue-sl2619nand.rootfs.cpio.gz \
+    cp /mnt/rootfs/rescue/Image-@MACHINE@.gz /mnt/rescue/Image.gz
+    cp /mnt/rootfs/rescue/rescue-@MACHINE@.dtb /mnt/rescue/board.dtb
+    cp /mnt/rootfs/rescue/rescue-@MACHINE@.rootfs.cpio.gz \
         /mnt/rescue/initramfs.rootfs.cpio.gz
 
     umount /mnt/rescue

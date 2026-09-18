@@ -60,7 +60,7 @@ globals :
 	loglevel = 5;
 	syslog = true;
 	postupdatecmd = "reboot";
-	select = "sl2619nand,slot_b";
+	select = "@MACHINE@,slot_b";
 #	gen-swversions = "/etc/sw-versions"
 #	public-key-file = "test.pem";
 #	mtd-blacklist = "0 1 2 3 4 5 6";

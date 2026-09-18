@@ -18,6 +18,7 @@ do_install:append() {
     install -d ${D}${bindir}
     if [ "${ENABLE_RESCUE_MODE}" = "1" ]; then
         install -Dm 0644 ${WORKDIR}/swupdate_rescue.cfg.in ${D}${sysconfdir}/swupdate.cfg
+        sed -i -e 's,@MACHINE@,'${MACHINE}',g' ${D}${sysconfdir}/swupdate.cfg
         install -m 0755 ${WORKDIR}/swupdate-wrapper-rescue ${D}${bindir}/swupdate-wrapper
     else
         install -Dm 0644 ${WORKDIR}/swupdate.cfg.in ${D}${sysconfdir}/swupdate.cfg
