@@ -17,3 +17,4 @@ conf/machine/sl2619xspi.conf
 conf/machine/sl2615nand.conf
 conf/machine/sl2619-coralboard-xspi.conf
 conf/machine/sl2619ddr3nand.conf
+conf/machine/sl1620nand.conf

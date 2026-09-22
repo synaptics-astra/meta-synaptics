@@ -13,7 +13,6 @@ IMAGE_TYPES:append:syna = " \
     synanandimg \
 "
 
-SYNAREALMACH:sl2619nand = "sl2619"
 EXTRA_FW_DEPENDS = ""
 EXTRA_FASTLOGO_DEPENDS = "synasdk-fastlogo:do_deploy"
 EXTRA_FASTLOGO_DEPENDS:klamath = ""
@@ -235,15 +234,19 @@ IMAGE_CMD:synanandimg () {
     cp ${DEPLOY_DIR_IMAGE}/subimglayout ${SUBIMG_DIR}
 
 #Generate block0 subimg
-    if [ ${BLOCK0_NAND_PAGE_SIZE} = "" ]; then
+    if [ "no${BLOCK0_NAND_PAGE_SIZE}" = "no" ]; then
         BLOCK0_NAND_BLOCK_SIZE=${CONFIG_NAND_BLOCK_SIZE}
         BLOCK0_NAND_PAGE_SIZE=${CONFIG_NAND_PAGE_SIZE}
+    fi
+    nand_scambler=0
+    if [ "is${CONFIG_NAND_RANDOMIZER}" = "isy" ]; then
+        nand_scambler=1
     fi
     num_blk_num=`expr ${CONFIG_NAND_BOOT_PART_SIZE} / ${BLOCK0_NAND_BLOCK_SIZE}`
     ${MK_BLOCK0_TOOL} --page-size=${BLOCK0_NAND_PAGE_SIZE} \
                         --block-size=${BLOCK0_NAND_BLOCK_SIZE} \
                         --ecc-strength=${CONFIG_NAND_ECC_STRENGTH} \
-                        --nand-scrambler-en 0 \
+                        --nand-scrambler-en ${nand_scambler} \
                         --nand-blk-num=${num_blk_num} \
                         ${DEPLOY_DIR_IMAGE}/block0.subimg
 
