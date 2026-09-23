@@ -6,6 +6,7 @@ COMPATIBLE_MACHINE = "syna"
 
 SRC_URI = "git://github.com/synaptics-synap/runtime.git;branch=main;protocol=https;submodules=1;name=synapruntime \
            file://synap-runtime.pc.in \
+           file://0001-torq-force-cpu-allocator.patch \
            "
 SRCREV_synapruntime = "5f7961cfb27a1e09ae77922753793840155264bb"
 

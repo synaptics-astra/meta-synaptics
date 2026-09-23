@@ -1,0 +1,30 @@
+diff --git a/lib/synapnb/src/predictor_torq.cpp b/lib/synapnb/src/predictor_torq.cpp
+index 776a9b1..afc80cb 100644
+--- a/lib/synapnb/src/predictor_torq.cpp
++++ b/lib/synapnb/src/predictor_torq.cpp
+@@ -2,6 +2,7 @@
+ // SPDX-License-Identifier: Apache-2.0
+
+ #include "predictor_torq.hpp"
++#include "iree/base/internal/flags.h"
+
+ namespace synaptics {
+ namespace synap {
+@@ -239,6 +240,17 @@ Tensor* PredictorTORQ::get_tensor(int32_t index, bool is_input) {
+ iree_status_t PredictorTORQ::initialize_runtime() {
+     LOGI << "Initializing TORQ runtime";
+
++    // Force TORQ CPU allocator as a workaround
++    {
++        int argc = 2;
++        char arg0[] = "synap";
++        char arg1[] = "--torq_device_allocator=cpu";
++        char* argv_storage[] = { arg0, arg1 };
++        char** argv = argv_storage;
++        iree_flags_parse(IREE_FLAGS_PARSE_MODE_DEFAULT, &argc, &argv);
++    }
++
++
+     iree_runtime_instance_options_t instance_options;
+     iree_runtime_instance_options_initialize(&instance_options);
+     iree_runtime_instance_options_use_all_available_drivers(&instance_options);
