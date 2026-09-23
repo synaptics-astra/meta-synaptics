@@ -3,20 +3,20 @@ LICENSE = "Apache-2.0-with-LLVM-exception"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=2e982d844baa4df1c80de75470e0c5cb"
 
 SRC_URI = " \
-    git://github.com/synaptics-torq/torq-compiler.git;protocol=https;branch=v2.1;name=torq;submodules=1 \
+    git://github.com/synaptics-torq/torq-compiler.git;protocol=https;branch=v2.2;name=torq;submodules=1 \
     git://github.com/synaptics-torq/iree.git;protocol=https;branch=torq-3.10;name=iree;submodules=1;destsuffix=git/third_party/iree \
     git://github.com/google/benchmark.git;branch=main;protocol=https;name=benchmark;submodules=1;destsuffix=git/third_party/iree/third_party/benchmark \
     git://github.com/google/googletest.git;branch=main;protocol=https;name=googletest;submodules=1;destsuffix=git/third_party/iree/third_party/googletest \
     git://github.com/dvidelabs/flatcc.git;branch=master;protocol=https;name=flatcc;submodules=1;destsuffix=git/third_party/iree/third_party/flatcc \
 "
-SRCREV_torq = "58c5714d8a7dbf8dbe71b17cb2471f6451bc836c"
-SRCREV_iree = "43014101c8abd478a4b24b7323519df153752783"
+SRCREV_torq = "e508cd59c2e9b6c7d7df013e03d3d50640fd176f"
+SRCREV_iree = "1c6d87471fa9dfcc64d6fb6c0331f13e5360ec54"
 SRCREV_benchmark = "99bdb2127d1fa1cff444bbefb814e105c7d20c45"
 SRCREV_googletest = "52204f78f94d7512df1f0f3bea1d47437a2c3a58"
 SRCREV_flatcc = "9362cd00f0007d8cbee7bff86e90fb4b6b227ff3"
 
 SRCREV_FORMAT = "torq"
-PV = "2.1+git${SRCPV}"
+PV = "2.2+git${SRCPV}"
 
 S = "${WORKDIR}/git"
 
