@@ -1,0 +1,38 @@
+
+Upstream-Status: Inappropriate [ astra specific ]
+
+diff --git a/ui/ozone/platform/wayland/common/drm_render_node_path_finder.cc b/ui/ozone/platform/wayland/common/drm_render_node_path_finder.cc
+index 0c95232..e492b45 100644
+--- a/ui/ozone/platform/wayland/common/drm_render_node_path_finder.cc
++++ b/ui/ozone/platform/wayland/common/drm_render_node_path_finder.cc
+@@ -83,6 +83,28 @@ void DrmRenderNodePathFinder::FindDrmRenderNodePath() {
+     drm_render_node_path_ = base::FilePath(dri_render_node);
+     break;
+   }
++
++  // If no DRM render node was found, fallback to primary DRM card nodes
++  // (/dev/dri/card0..15). Embedded platforms (e.g. Synaptics Astra SL2619)
++  // often provide a single primary DRM node for display and GBM allocations.
++  if (drm_render_node_path_.empty()) {
++    constexpr char kDriCardNodeTemplate[] = "/dev/dri/card%u";
++    for (uint32_t i = 0; i <= kDrmMaxMinor; i++) {
++      std::string dri_card_node(base::StringPrintf(kDriCardNodeTemplate, i));
++      base::ScopedFD drm_fd(open(dri_card_node.c_str(), O_RDWR));
++      if (drm_fd.get() < 0) {
++        continue;
++      }
++
++      ScopedGbmDevice device(gbm_create_device(drm_fd.get()));
++      if (!device) {
++        continue;
++      }
++
++      drm_render_node_path_ = base::FilePath(dri_card_node);
++      break;
++    }
++  }
+ }
+ 
+ }  // namespace ui
+-- 
+2.34.1
