@@ -19,6 +19,9 @@ in this layer.
   the active configuration. Follow [source discovery](docs/agents/source-discovery.md)
   before deciding where a final change belongs.
 
+For U-Boot or its device tree, read the
+[U-Boot guide](docs/agents/u-boot.md) before editing sources.
+
 ## Choose the contribution path
 
 - For a customer or open-source change, use the
