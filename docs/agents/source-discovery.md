@@ -32,9 +32,9 @@ Some recipes fetch more than one Git repository into one source tree. For
 example, inspect the selected `recipes-kernel/linux/linux-syna_*.bb`
 recipe before editing `linux-syna`: the main kernel and `drivers/synaptics`
 have separate source entries. Check the Git root of the specific file and the
-recipe's patch
-handling. A patch against the main kernel repository does not automatically
-become a patch against a nested driver repository.
+recipe's patch handling. A patch against the main kernel repository does
+not automatically become a patch against a nested driver repository. Follow
+the [kernel guide](linux-kernel.md) for the supported driver patch syntax.
 
 Before finishing, answer these questions in the change description:
 

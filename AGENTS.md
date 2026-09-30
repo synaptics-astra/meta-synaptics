@@ -25,6 +25,8 @@ in this layer.
   [customer workflow](docs/agents/customer-workflow.md). Put customer changes
   and patches in the customer's own layer unless the task explicitly targets
   this upstream layer or another source repository.
+- For kernel, driver, or Linux device tree work, read the
+  [Linux kernel guide](docs/agents/linux-kernel.md) before editing sources.
 - Do not treat a successful edit in `tmp/work` as a deliverable. Validate the
   final patch, metadata change, or source commit through the normal recipe
   build after removing any temporary `devtool` override.
