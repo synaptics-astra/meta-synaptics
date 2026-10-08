@@ -36,6 +36,11 @@ For U-Boot or its device tree, read the
 
 ## Validate the affected scope
 
+For recipe, append, class, or layer configuration reviews, read
+[astra-recipe-review](agent-skills/astra-recipe-review/SKILL.md). It covers
+dependency types, package ownership, overrides, source and license metadata,
+and dynamic-layer activation. Use the active release's documentation.
+
 For metadata changes, inspect the effective recipe variables, build the
 affected recipe, and check the final diff. For source changes, build through
 `devtool` while developing, then build again from the final layer or source
