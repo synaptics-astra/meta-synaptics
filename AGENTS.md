@@ -53,7 +53,12 @@ When a task reveals a verified, reusable fact that would save another
 developer time, capture it in this repository. Examples include a source
 ownership rule, a working build or validation command, a `devtool` exception,
 or a correction to these instructions. Keep brief rules in `AGENTS.md` and
-longer procedures in `docs/agents/`. Include the command or metadata that
+longer procedures in `docs/agents/`. When a finding corrects or improves a
+skill's workflow, update the relevant skill under `agent-skills/` instead
+of duplicating its procedure in the guide. Keep the change focused on the
+verified finding; add a new skill only when a distinct reusable workflow
+needs one. Edit tracked originals rather than manifest-installed copies.
+Include the command or metadata that
 verified the fact. Do not add one-off logs, local paths, credentials, or
 unverified guesses. All guidance here must be suitable for customers.
 
