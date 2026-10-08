@@ -398758,3 +398758,92 @@ index ca6bf4b..6445e32 100644
  	}
  	return result;
  }
+
+From b136846bbb2546aa98b4595549c407f837ff7cfb Mon Sep 17 00:00:00 2001
+From: Jingju Hou <Jingju.Hou@synaptics.com>
+Date: Thu, 8 Oct 2026 18:00:48 +0800
+Subject: [PATCH] bcm: remove rpmb otp bit set
+
+Change-Id: Ie886a0df6c9e33bf0ee189dee7ff403517470d48
+Signed-off-by: Jingju Hou <Jingju.Hou@synaptics.com>
+
+diff --git a/core/arch/arm/plat-synaptics/driver/bcm/bcm_hw_function.c b/core/arch/arm/plat-synaptics/driver/bcm/bcm_hw_function.c
+index c8da0f9..8673085 100644
+--- a/core/arch/arm/plat-synaptics/driver/bcm/bcm_hw_function.c
++++ b/core/arch/arm/plat-synaptics/driver/bcm/bcm_hw_function.c
+@@ -186,75 +186,6 @@ TEE_Result syna_get_hw_unique_key(size_t len, uint8_t* key)
+ 	return TEE_SUCCESS;
+ }
+ 
+-#if defined(CFG_RPMB_FS)
+-static int otp_authkey_programed =0;
+-
+-/* r/w the rpmb otp bit, rw = 1 for read, 0 for write*/
+-static int rw_rpmb_authkey_otp(int *flag, int rw)
+-{
+-	int result = TEE_ERROR_GENERIC;
+-	BCM_MAILBOX_COMMAND cmd = {0};
+-	BCM_MAILBOX_STATUS status = {0};
+-	int *buflag;
+-	uint32_t buflag_len;
+-	uint32_t cacheline_len = CACHELINE_LEN;
+-
+-	memset(&cmd, 0, sizeof(cmd));
+-	/* write OTP */
+-	if (!rw) {
+-		cmd.command = DRM_OTP_UTILS_SET_RPMB;
+-		result = sp_exec_cmd(&cmd, sizeof(BCM_MAILBOX_COMMAND),
+-				&status, sizeof(BCM_MAILBOX_STATUS));
+-	} else {
+-		buflag_len = ROUNDUP(4, cacheline_len);
+-		buflag = memalign(cacheline_len, buflag_len);
+-		if (buflag == NULL)
+-			return TEE_ERROR_OUT_OF_MEMORY;
+-
+-		cmd.arg0 = (unsigned long)virt_to_phys(buflag);
+-		cmd.command = DRM_OTP_UTILS_GET_RPMB;
+-		cache_operation(TEE_CACHEFLUSH, buflag, buflag_len);
+-		result = sp_exec_cmd(&cmd, sizeof(BCM_MAILBOX_COMMAND),
+-				&status, sizeof(BCM_MAILBOX_STATUS));
+-		cache_operation(TEE_CACHEFLUSH, buflag, buflag_len);
+-		*flag = *buflag;
+-		free(buflag);
+-	}
+-
+-
+-	return result;
+-}
+-
+-bool plat_rpmb_key_is_ready(void)
+-{
+-	TEE_Result ret = TEE_ERROR_GENERIC;
+-	struct tee_hw_unique_key hwkey = {0};
+-
+-	if (tee_otp_get_hw_unique_key(&hwkey))
+-		return false;
+-
+-	ret = rw_rpmb_authkey_otp(&otp_authkey_programed, 1);
+-	if (ret != TEE_SUCCESS){
+-		EMSG("fail to get otp_authkey_programed status, ret = 0x%x.\n", ret);
+-		return false;
+-	}
+-	DMSG("otp_authkey_programed: %s.\n", otp_authkey_programed? "true":"false");
+-
+-	if (otp_authkey_programed)
+-		return true;
+-
+-	/* if the OTP isn't programmed, program it */
+-	ret = rw_rpmb_authkey_otp(NULL, 0);
+-	if (ret != TEE_SUCCESS) {
+-		EMSG("rpmb program key flag otp error %x\n", ret);
+-		return false;
+-	}
+-	otp_authkey_programed = 1;
+-
+-	return true;
+-}
+-#endif
+-
+ unsigned long plat_get_aslr_seed(void)
+ {
+ 	unsigned int seed = 0;
