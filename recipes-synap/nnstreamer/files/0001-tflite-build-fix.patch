@@ -1,3 +1,5 @@
+Upstream-Status: Inappropriate [ astra specific ]
+
 diff --git a/ext/nnstreamer/tensor_filter/meson.build b/ext/nnstreamer/tensor_filter/meson.build
 index ac7df4c6..27bfb61b 100644
 --- a/ext/nnstreamer/tensor_filter/meson.build

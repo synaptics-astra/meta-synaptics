@@ -1,3 +1,5 @@
+Upstream-Status: Inappropriate [ astra specific ]
+
 diff --git a/lib/synapnb/src/predictor_torq.cpp b/lib/synapnb/src/predictor_torq.cpp
 index 776a9b1..afc80cb 100644
 --- a/lib/synapnb/src/predictor_torq.cpp
