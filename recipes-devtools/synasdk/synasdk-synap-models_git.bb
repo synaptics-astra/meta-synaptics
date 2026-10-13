@@ -24,6 +24,8 @@ MODELS_DIR:klamath = "klamath"
 FILES:${PN} = "${datadir}/synap/models"
 FILES:${PN} += "${datadir}/synap/vxk"
 
+INSANE_SKIP:${PN} += "buildpaths"
+
 do_install () {
 
     install -m 0755 -d ${D}${datadir}/synap/models

@@ -31,6 +31,8 @@ inherit qt6-qmake
 EXTRA_QMAKEVARS_PRE += "${@bb.utils.contains('DISTRO_FEATURES', 'x11', 'CONFIG+=x11', '', d)}"
 EXTRA_QMAKEVARS_PRE += "${@bb.utils.contains('DISTRO_FEATURES', 'wayland', 'CONFIG+=wayland', '', d)}"
 
+INSANE_SKIP:${PN}-src += "buildpaths"
+
 do_install () {
     install -d ${D}${bindir}
     install -m 0755 ${WORKDIR}/build/syna-video-player ${D}${bindir}/

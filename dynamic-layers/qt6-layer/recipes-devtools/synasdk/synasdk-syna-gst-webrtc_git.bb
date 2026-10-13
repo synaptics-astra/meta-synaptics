@@ -24,6 +24,8 @@ LIC_FILES_CHKSUM = "file://${S}/LICENSE;md5=4158a261ca7f2525513e31ba9c50ae98"
 inherit pkgconfig
 inherit qt6-qmake
 
+INSANE_SKIP:${PN}-src += "buildpaths"
+
 # Add custom QMake configuration based on DISTRO_FEATURES
 EXTRA_QMAKEVARS_PRE += "${@bb.utils.contains('DISTRO_FEATURES', 'x11', 'CONFIG+=x11', '', d)}"
 EXTRA_QMAKEVARS_PRE += "${@bb.utils.contains('DISTRO_FEATURES', 'wayland', 'CONFIG+=wayland', '', d)}"

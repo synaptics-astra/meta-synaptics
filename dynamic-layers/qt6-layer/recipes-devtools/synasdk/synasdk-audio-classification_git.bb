@@ -21,6 +21,8 @@ LIC_FILES_CHKSUM = "file://${S}/LICENSE;md5=4158a261ca7f2525513e31ba9c50ae98"
 inherit pkgconfig
 inherit qt6-qmake
 
+INSANE_SKIP:${PN}-src += "buildpaths"
+
 do_install () {
     install -d ${D}${bindir}
     install -d ${D}/usr/share/synap/models/audio_classification/yamnet/model
