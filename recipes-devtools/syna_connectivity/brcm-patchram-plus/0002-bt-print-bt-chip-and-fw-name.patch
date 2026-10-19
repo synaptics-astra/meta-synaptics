@@ -1,0 +1,36 @@
+From e613e4a11a823291e43c8962801a87f6623e88f5 Mon Sep 17 00:00:00 2001
+From: jxi <jie.xi@synaptics.com>
+Date: Mon, 19 Oct 2026 06:36:36 +0000
+Subject: [PATCH] bt: print bt chip and fw name
+
+use fprintf(stderr, ...) instead of printf
+because fprintf(stderr, ...) can ensure the log output
+---
+ brcm_patchram_plus.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/brcm_patchram_plus.c b/brcm_patchram_plus.c
+index 05d26db..2ce5334 100644
+--- a/brcm_patchram_plus.c
++++ b/brcm_patchram_plus.c
+@@ -792,7 +792,7 @@ proc_patchram()
+ 
+ 
+     hw_config_findpatch(chip_firmware);
+-    printf("fw:%s\n", chip_firmware);
++    fprintf(stderr, "bt fw: %s\n", chip_firmware);
+     if ((hcdfile_fd = open(chip_firmware, O_RDONLY)) == -1) {
+     fprintf(stderr, "fw file %s could not be opened, error %d\n", chip_firmware, errno);
+     exit(5);
+@@ -850,7 +850,7 @@ void proc_read_chipname()
+     hci_send_cmd(hci_read_local_name, sizeof(hci_read_local_name));
+     read_event(uart_fd, buffer);
+     strcpy(chip_name, buffer+7);
+-    printf("bt chip %s is detected\n", chip_name);
++    fprintf(stderr, "bt chip %s is detected\n", chip_name);
+ 
+ }
+ 
+-- 
+2.43.0
+

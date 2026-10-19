@@ -13,6 +13,7 @@ SRCREV = "4070e7161f2f1a1a22027a744eb868500688f0b6"
 SRC_URI = "git://chromium.googlesource.com/chromiumos/third_party/broadcom;protocol=http;branch=master \
 	   file://BCM4345C5_003.006.006.1066.1126.hcd \
 	   file://0001-bt-auto-detect-chip-type-and-download-fw.patch \
+	   file://0002-bt-print-bt-chip-and-fw-name.patch \
 	   file://makefile.diff \
 	   "
 
