@@ -17,6 +17,11 @@ bitbake-getvar -r <recipe> WORKDIR
 devtool status
 ```
 
+`devtool status` can initialize a missing workspace and add its layer to
+`conf/bblayers.conf`. Inspect the configuration before and after running it;
+preserve existing workspace content and remove only diagnostic additions
+when no workspace override is intended.
+
 `FILE` identifies the selected recipe. Read its `require`, `include`, and
 `.bbappend` files before changing metadata. `SRC_URI` identifies every fetched
 source and patch. `S` is the source directory used by the recipe; `WORKDIR` is

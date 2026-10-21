@@ -62,6 +62,35 @@ bitbake-getvar -r linux-syna SYNA_KERNEL_DTS_FILE
 bitbake-getvar -r linux-syna SYNA_KERNEL_DTBO_FILE
 ```
 
+## Investigate driver boot delays
+
+Trace module autoload entries, device aliases, probe results, and power-up
+waits together. Multiple Wi-Fi variants can be intentional when the fitted
+module is unknown; preserve the configured hardware support when reducing
+boot delays.
+
+For SDIO drivers, successful `sdio_register_driver()` registration does not
+prove that a supported device was found: registration can succeed when all
+matching probes reject the card with `-ENODEV`. Inspect the probe outcomes
+before waiting for a successful device notification. Distinguish an observed
+unsupported card from a card that has not enumerated yet. Skip settling
+delays or success-notification waits only when the observed hardware is
+confirmed incompatible; preserve the normal path for supported or unseen
+cards. If the decision depends on probes completing during registration,
+account for asynchronous probing and callback lifetime explicitly.
+
+Validate each configured variant on its supported hardware when possible.
+Report untested variants and verify that the working driver still loads and
+the interface operates after the timing change.
+
+When an SDK checkout is available, its
+`build/docs/agents/board-boot-debug.md` describes serial/reset capture,
+boot identity checks, systemd timing without `systemd-analyze`, and isolated
+module experiments. Locate that checkout rather than assuming a sibling
+directory exists. A focused module experiment does not establish normal
+recipe or image integration; finish with the selected recipe and final
+source revision as described above.
+
 ## Trace Linux device trees
 
 The [Astra documentation sources](https://github.com/synaptics-astra/doc)
