@@ -1,0 +1,39 @@
+From 86f91141dee4514e3b2ffa74c1d268c7b4fbb38e Mon Sep 17 00:00:00 2001
+From: Sam Hsu <Sam.Hsu@synaptics.com>
+Date: Fri, 2 Oct 2026 13:41:51 +0800
+Subject: [PATCH] Bluetooth: bluealsa: Add Synaptics company ID
+
+Apply the Broadcom SCO routing setup to Synaptics controllers so that SCO
+audio uses the HCI transport rather than the controller's PCM interface.
+
+Upstream-Status: Pending
+---
+ src/hci.h | 1 +
+ src/sco.c | 2 +-
+ 2 files changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/src/hci.h b/src/hci.h
+index f53fe01..67d1f23 100644
+--- a/src/hci.h
++++ b/src/hci.h
+@@ -34,6 +34,7 @@
+ #define BT_COMPID_CYPRESS            0x0131
+ #define BT_COMPID_SAVITECH           0x053A
+ #define BT_COMPID_FRAUNHOFER_IIS     0x08A9
++#define BT_COMPID_SYNAPTICS          0x0A76
+ 
+ int hci_get_version(int dev_id, struct hci_version *ver);
+ 
+diff --git a/src/sco.c b/src/sco.c
+index 1a4354e..2104a1f 100644
+--- a/src/sco.c
++++ b/src/sco.c
+@@ -164,7 +164,7 @@ int sco_setup_connection_dispatcher(struct ba_adapter *a) {
+ 	/* XXX: It is a known issue with Broadcom chips, that by default, the SCO
+ 	 *      packets are routed via the chip's PCM interface. However, the IO
+ 	 *      thread expects data to be available via the transport interface. */
+-	if (a->chip.manufacturer == BT_COMPID_BROADCOM) {
++	if (a->chip.manufacturer == BT_COMPID_BROADCOM || a->chip.manufacturer == BT_COMPID_SYNAPTICS) {
+ 
+ 		int dd;
+ 		uint8_t routing, clock, frame, sync, clk;
