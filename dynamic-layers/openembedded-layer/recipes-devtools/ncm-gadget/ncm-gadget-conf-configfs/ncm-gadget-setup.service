@@ -1,6 +1,7 @@
 [Unit]
 Description=NCM USB Gadget Setup
 After=systemd-modules-load.service sys-kernel-config.mount
+Before=systemd-networkd.service NetworkManager.service
 
 [Service]
 Type=oneshot
