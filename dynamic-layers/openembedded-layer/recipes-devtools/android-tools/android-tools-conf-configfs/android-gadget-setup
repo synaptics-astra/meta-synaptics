@@ -65,6 +65,7 @@ fi
 mkdir -p /dev/usb-ffs/adb
 mount -t functionfs usb0 /dev/usb-ffs/adb 2>/dev/null || true
 
-enable_gadget_udc
+# adbd must publish its FunctionFS descriptors before the gadget is bound.
+# android-gadget-start performs the bind from ExecStartPost.
 
 exit 0

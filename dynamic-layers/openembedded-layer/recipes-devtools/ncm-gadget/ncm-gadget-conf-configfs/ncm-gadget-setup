@@ -50,7 +50,10 @@ if [ ! -L configs/c.1/ncm.usb0 ]; then
   }
 fi
 
-# Wait a bit for FunctionFS to be mounted if ADB is also enabled.
-enable_gadget_udc 1
+# Configure NCM first, but let adbd bind the composite gadget after its
+# FunctionFS descriptors are ready. NCM alone can bind immediately.
+if ! adb_gadget_enabled; then
+  enable_gadget_udc || exit 1
+fi
 
 exit 0

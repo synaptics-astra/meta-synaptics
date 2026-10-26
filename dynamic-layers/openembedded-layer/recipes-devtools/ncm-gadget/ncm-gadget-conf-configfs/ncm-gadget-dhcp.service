@@ -1,6 +1,6 @@
 [Unit]
 Description=IP Configuration For NCM USB Gadget
-After=ncm-gadget-setup.service
+After=ncm-gadget-setup.service network.target
 BindsTo=ncm-gadget-setup.service
 PartOf=ncm-gadget-setup.service
 

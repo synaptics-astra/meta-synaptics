@@ -10,6 +10,12 @@ if [ ! -r "$COMMON_SCRIPT" ]; then
 fi
 
 . "$COMMON_SCRIPT"
-enable_gadget_udc_with_retry 5 1
+
+# Do not race adbd's post-start hook by binding incomplete FunctionFS.
+if adb_gadget_enabled && [ ! -e /dev/usb-ffs/adb/ep2 ]; then
+  exit 0
+fi
+
+enable_gadget_udc_with_retry 5 1 || exit 1
 
 exit 0

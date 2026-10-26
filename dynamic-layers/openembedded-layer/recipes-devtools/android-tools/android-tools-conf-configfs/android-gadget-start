@@ -1,8 +1,6 @@
 #!/bin/sh
 
-# Android gadget start - re-enable gadget on UDC (called via udev)
-# Waits for FunctionFS (ep2) to be available before enabling
-
+# Bind only after adbd has published the FunctionFS endpoints.
 COMMON_SCRIPT=/usr/bin/android-gadget-common.sh
 
 if [ ! -r "$COMMON_SCRIPT" ]; then
@@ -11,7 +9,11 @@ if [ ! -r "$COMMON_SCRIPT" ]; then
 fi
 
 . "$COMMON_SCRIPT"
-enable_gadget_udc_with_retry 10 3 /dev/usb-ffs/adb/ep2
 
-exit 0
+# A UDC add event may precede gadget creation or adbd startup. Its service
+# post-start hook will finish binding; do not block the udev worker here.
+if [ "${1:-}" = "--udev" ]; then
+  [ -e /dev/usb-ffs/adb/ep2 ] || exit 0
+fi
 
+enable_gadget_udc_with_retry 300 0.1 /dev/usb-ffs/adb/ep2

@@ -101,35 +101,29 @@ enable_gadget_udc_with_retry() {
   local max_retries="${1:-10}"
   local sleep_time="${2:-3}"
   local check_file="${3:-}"
-
-  local usb_controller=$(ls /sys/class/udc 2>/dev/null | head -n 1)
   local udc_file="/sys/kernel/config/usb_gadget/g1/UDC"
-
+  local usb_controller current_udc
   local i=$max_retries
-  while [ $i -gt 0 ]; do
-    if [ -f "$udc_file" ]; then
-      local current_udc=$(cat "$udc_file" 2>/dev/null)
-      
-      # Check if file exists (for ADB FunctionFS)
-      if [ -z "$check_file" ] || [ -f "$check_file" ]; then
-        if [ "$current_udc" != "$usb_controller" ]; then
-          echo "$usb_controller" > "$udc_file" 2>/dev/null
-          if [ $? -eq 0 ]; then
-            break
-          else
-            echo "Write usb_controller $usb_controller to $udc_file failed!" >&2
-          fi
-        else
-          # Already correct
-          break
+
+  while [ "$i" -gt 0 ]; do
+    usb_controller=$(ls /sys/class/udc 2>/dev/null | head -n 1)
+    if [ -n "$usb_controller" ] && [ -f "$udc_file" ]; then
+      current_udc=$(cat "$udc_file" 2>/dev/null)
+      if [ -z "$check_file" ] || [ -e "$check_file" ]; then
+        if [ "$current_udc" = "$usb_controller" ]; then
+          return 0
+        fi
+        if echo "$usb_controller" > "$udc_file" 2>/dev/null; then
+          return 0
         fi
       fi
     fi
     i=$((i - 1))
-    sleep "$sleep_time"
+    [ "$i" -eq 0 ] || sleep "$sleep_time"
   done
 
-  return 0
+  echo "Timed out waiting for gadget readiness and UDC binding" >&2
+  return 1
 }
 
 # Cleanup gadget function

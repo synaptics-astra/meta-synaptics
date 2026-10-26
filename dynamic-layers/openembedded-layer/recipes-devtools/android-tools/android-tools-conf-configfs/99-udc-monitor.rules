@@ -1,1 +1,1 @@
-ACTION=="add", SUBSYSTEM=="udc", RUN+="/usr/bin/android-gadget-start"
+ACTION=="add", SUBSYSTEM=="udc", RUN+="/usr/bin/android-gadget-start --udev"
