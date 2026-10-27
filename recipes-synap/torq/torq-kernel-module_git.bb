@@ -4,13 +4,13 @@ DESCRIPTION = "Out-of-tree kmod built against the staged kernel for SL26xx"
 LICENSE = "GPL-2.0-only"
 LIC_FILES_CHKSUM = "file://${WORKDIR}/COPYING;md5=6bc538ed5bd9a7fc9398086aedcd7e46"
 
-SRC_URI = "git://github.com/synaptics-torq/torq-compiler.git;protocol=https;branch=v2.2;name=torq_driver;submodules=1;subpath=runtime/torq_hw/hal/SL2610;destsuffix=git/runtime/torq_hw/hal/SL2610"
+SRC_URI = "git://github.com/synaptics-torq/torq-compiler.git;protocol=https;branch=v2.3;name=torq_driver;submodules=1;subpath=runtime/torq_hw/hal/SL2610;destsuffix=git/runtime/torq_hw/hal/SL2610"
 SRC_URI += "file://COPYING"
 
-SRCREV_torq_driver = "e508cd59c2e9b6c7d7df013e03d3d50640fd176f"
+SRCREV_torq_driver = "1e4bbce9e65667eb523bface27a00ced8549d671"
 
 
-PV = "2.1+git${SRCPV}"
+PV = "2.3.0+git${SRCPV}"
 
 S = "${WORKDIR}/git/runtime/torq_hw/hal/SL2610"
 B = "${WORKDIR}/build"
