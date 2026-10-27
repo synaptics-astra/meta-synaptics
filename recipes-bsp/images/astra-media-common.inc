@@ -87,6 +87,8 @@ IMAGE_INSTALL:append = " \
     protobuf \
     libdrm-tests \
     opensc \
+    btd \
+    libatomic \
     libgpiod \
     libgpiod-tools \
     "
