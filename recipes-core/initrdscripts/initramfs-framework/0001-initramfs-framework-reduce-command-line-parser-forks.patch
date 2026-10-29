@@ -1,0 +1,61 @@
+From: Steve Lau <Steve.Lau@synaptics.com>
+Subject: [PATCH] initramfs-framework: reduce command-line parser forks
+
+Read the command line with the shell read builtin and split options and
+values with parameter expansion. Use shell patterns for quote checks and
+invoke sed only when an option name needs dot or hyphen normalization.
+
+Retain bootparam naming and multi-word quoted-value handling. Literal
+values such as -n are treated as data rather than echo options.
+
+Upstream-Status: Pending
+
+--- a/init
++++ b/init
+@@ -87,26 +87,33 @@
+ fi
+ 
+ # populate bootparam environment
+-for p in `cat /proc/cmdline`; do
++IFS= read -r cmdline < /proc/cmdline
++for p in $cmdline; do
+ 	if [ -n "$quoted" ]; then
+ 		value="$value $p"
+-		if [ "`echo $p | sed -e 's/\"$//'`" != "$p" ]; then
+-			eval "bootparam_${quoted}=${value}"
+-			unset quoted
+-		fi
++		case "$p" in
++			*\")
++				eval "bootparam_${quoted}=${value}"
++				unset quoted
++				;;
++		esac
+ 		continue
+ 	fi
+ 
+-	opt=`echo $p | cut -d'=' -f1`
+-	opt=`echo $opt | sed -e 'y/.-/__/'`
+-	if [ "`echo $p | cut -d'=' -f1`" = "$p" ]; then
++	opt=${p%%=*}
++	case "$opt" in
++		*[.-]*) opt=$(printf '%s\n' "$opt" | sed -e 'y/.-/__/') ;;
++	esac
++	if [ "${p%%=*}" = "$p" ]; then
+ 		eval "bootparam_${opt}=true"
+ 	else
+-		value="`echo $p | cut -d'=' -f2-`"
+-		if [ "`echo $value | sed -e 's/^\"//'`" != "$value" ]; then
+-			quoted=${opt}
+-			continue
+-		fi
++		value=${p#*=}
++		case "$value" in
++			\"*)
++				quoted=${opt}
++				continue
++				;;
++		esac
+ 		eval "bootparam_${opt}=\"${value}\""
+ 	fi
+ done
