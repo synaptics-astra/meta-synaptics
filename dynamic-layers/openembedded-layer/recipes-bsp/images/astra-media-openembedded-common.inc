@@ -13,7 +13,6 @@ IMAGE_INSTALL:append = " \
     zip \
     networkmanager \
     networkmanager-nmcli \
-    modemmanager \
 "
 
 IMAGE_INSTALL:append:platypus = " \
@@ -49,8 +48,6 @@ PACKAGE_EXCLUDE:append = " \
     connman-tools \
     packagegroup-core-tools-testapps \
 "
-
-PACKAGECONFIG:append:pn-networkmanager = " modemmanager ppp"
 
 #Fix me
 #ROOTFS_POSTPROCESS_COMMAND in android-tools bb file does not work
