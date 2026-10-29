@@ -59,6 +59,20 @@ is in scope. Confirm lasting metadata works without a temporary workspace
 override. Run available layer checks supported by the active release and
 project, choosing machines affected by the change.
 
+When a full build is blocked and the question is limited to override logic,
+isolated BitBake parser checks can provide narrower evidence. Use the active
+checkout's BitBake library and representative data stores with declared
+machine override tokens and relevant base values. For a `.bbappend`, the
+Scarthgap parser supports `BBHandler.handle(path, data, True)` from
+`bb.parse.parse_py`; this treats the append as included metadata.
+
+Check affected machines and unaffected controls, including package
+architecture, selected install-function additions, and default/custom
+configuration values. Record the supplied base values: a minimal data store
+does not establish the full recipe, inherited configuration or layer
+activation. Report these checks separately from recipe builds, package QA
+and image validation; keep normal build validation as the integration step.
+
 Report findings with file locations, active metadata evidence, user-visible
 impact, and a focused fix. Distinguish confirmed findings from assumptions
 and list the checks actually completed. If no build environment is available,
