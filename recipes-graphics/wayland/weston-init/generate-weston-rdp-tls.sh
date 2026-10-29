@@ -8,8 +8,12 @@ MIN_VALID_SECONDS=$((30*24*3600))
 
 OPENSSL=/usr/bin/openssl
 
-mkdir -p /etc/weston
+# Serialize certificate updates from concurrent RDP launchers.
 umask 077
+exec 9>/run/weston-rdp-tls.lock
+flock -x 9
+
+mkdir -p /etc/weston
 
 if [ -f "$CRT" ] && [ -f "$KEY" ]; then
     # If certificate is valid for at least MIN_VALID_SECONDS, do nothing.

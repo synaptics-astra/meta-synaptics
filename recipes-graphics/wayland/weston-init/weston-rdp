@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+
+/usr/bin/generate-weston-rdp-tls.sh
+
+exec /usr/bin/weston --backend=rdp-backend.so \
+    --rdp-tls-cert=/etc/weston/tls.crt \
+    --rdp-tls-key=/etc/weston/tls.key "$@"

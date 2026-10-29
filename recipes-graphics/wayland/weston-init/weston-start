@@ -30,7 +30,7 @@ cd /home/root
 EXTRA_OPTS=""
 case "$BACKEND" in
         rdp-backend.so)
-                EXTRA_OPTS="--rdp-tls-cert=/etc/weston/tls.crt --rdp-tls-key=/etc/weston/tls.key"
+                exec /usr/bin/weston-rdp
                 ;;
         drm-backend.so)
                 EXTRA_OPTS="--seat=$SEATID"
