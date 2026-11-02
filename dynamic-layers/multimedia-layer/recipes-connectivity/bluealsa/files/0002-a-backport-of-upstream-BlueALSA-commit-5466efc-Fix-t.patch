@@ -1,0 +1,49 @@
+From 08f5e33dbf8aeaa4a86b54fca001f6fe02dc6b2b Mon Sep 17 00:00:00 2001
+From: Sam Hsu <Sam.Hsu@synaptics.com>
+Date: Thu, 22 Oct 2026 15:29:20 +0800
+Subject: [PATCH] =?UTF-8?q?a=20backport=20of=20upstream=20BlueALSA=20commi?=
+ =?UTF-8?q?t=20=C2=A05466efc=C2=A0=20("Fix=20transport=20stopping=20for=20?=
+ =?UTF-8?q?terminated=20threads",=20Fixes=20#585,=20in=204.1.0+)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ src/ba-transport.c | 17 +++++++++++++++++
+ 1 file changed, 17 insertions(+)
+
+diff --git a/src/ba-transport.c b/src/ba-transport.c
+index 6306077..5f9f2fc 100644
+--- a/src/ba-transport.c
++++ b/src/ba-transport.c
+@@ -222,6 +222,15 @@ static void transport_thread_cancel_wait(struct ba_transport_thread *th) {
+ 	pthread_mutex_unlock(&th->mutex);
+ }
+ 
++/**
++ * Check whether transport thread is not running (never started or joined). */
++static bool transport_thread_is_terminated(struct ba_transport_thread *th) {
++	pthread_mutex_lock(&th->mutex);
++	const bool terminated = pthread_equal(th->id, config.main_thread);
++	pthread_mutex_unlock(&th->mutex);
++	return terminated;
++}
++
+ /**
+  * Release transport thread resources. */
+ static void transport_thread_free(
+@@ -1223,6 +1232,14 @@ int ba_transport_start(struct ba_transport *t) {
+  * This function waits for transport IO threads termination. It is not safe
+  * to call it from IO thread itself - it will cause deadlock! */
+ int ba_transport_stop(struct ba_transport *t) {
++
++	/* If IO threads are not running, the cancel request would stay queued
++	 * in the thread manager and terminate threads started right after this
++	 * call (e.g. a freshly accepted SCO link). Backport of upstream 5466efc. */
++	if (transport_thread_is_terminated(&t->thread_enc) &&
++			transport_thread_is_terminated(&t->thread_dec))
++		return 0;
++
+ 	transport_thread_manager_send_command(t, BA_TRANSPORT_THREAD_MANAGER_CANCEL_THREADS);
+ 	transport_thread_cancel_wait(&t->thread_enc);
+ 	transport_thread_cancel_wait(&t->thread_dec);

@@ -3,6 +3,7 @@ FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 SRC_URI += " \
     file://bluealsa-override.conf \
     file://0001-Bluetooth-bluealsa-Add-Synaptics-company-ID.patch \
+    file://0002-a-backport-of-upstream-BlueALSA-commit-5466efc-Fix-t.patch \
 "
 
 do_install:append() {
