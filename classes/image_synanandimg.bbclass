@@ -213,6 +213,7 @@ IMAGE_CMD:synanandimg () {
 
 # Add a "tag"
     touch ${DEPLOY_DIR_IMAGE}/${SYNAIMG_DEPLOY_SUBDIR}/TAG--${IMAGE_NAME}--TAG
+    cp ${DEPLOY_DIR_IMAGE}/manifest.yaml ${DEPLOY_DIR_IMAGE}/${SYNAIMG_DEPLOY_SUBDIR}/manifest.yaml
 
 
 

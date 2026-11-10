@@ -38,7 +38,7 @@ ASTRA_BOOT_TYPE:sl261xnand = "sl261xnand"
 SRC_URI = " \
     ${SYNA_SRC_UBOOT} \
     ${SYNA_SRC_TEE} \
-    file://generate_boot_manifest.py \
+    file://generate_manifest.py \
 "
 
 SRCREV_uboot = "${SYNA_SRCREV_UBOOT}"
@@ -133,14 +133,24 @@ do_deploy () {
             # Change the subimage files to .gz
             sed -i -e 's:\([a-zA-Z0-9]\+\)\(_[a|b]\)\?\.subimg,:\1.subimg.gz,:' "${DEPLOYDIR}/emmc_image_list"
         fi
-    else
-        python3 ${WORKDIR}/generate_boot_manifest.py \
+    fi
+
+    IMAGE_TYPE="emmc"
+    if [ "${ASTRA_BOOT_TYPE}" = "slxusb" ]; then
+        IMAGE_TYPE="boot"
+    elif [ "${ASTRA_BOOT_TYPE}" = "sl261xnand" ]; then
+        IMAGE_TYPE="nand"
+    elif [ "${ASTRA_BOOT_TYPE}" = "sl16x0spi" ] || [ "${ASTRA_BOOT_TYPE}" = "sl261xxspi" ]; then
+        IMAGE_TYPE="spi"
+    fi
+
+    python3 ${WORKDIR}/generate_manifest.py \
+            --image_type ${IMAGE_TYPE} \
             --uboot_binary ${B}/../../uboot_en.bin \
             --sdk_config ${STAGING_DATADIR_NATIVE}/syna/build/.config \
             --uboot_config ${B}/.config \
             --output ${WORKDIR}/manifest.yaml
-        install -m 0644 ${WORKDIR}/manifest.yaml ${DEPLOYDIR}/manifest.yaml
-    fi
+    install -m 0644 ${WORKDIR}/manifest.yaml ${DEPLOYDIR}/manifest.yaml
 }
 
 addtask deploy before do_package after do_install

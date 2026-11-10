@@ -197,6 +197,7 @@ IMAGE_CMD:synaspiimg () {
     fi
 
     cp "${DEPLOY_DIR_IMAGE}/linux_bootimgs.subimg" "${DEPLOY_DIR_IMAGE}/${SYNAIMG_DEPLOY_SUBDIR}/boot.subimg"
+    cp "${DEPLOY_DIR_IMAGE}/manifest.yaml" "${DEPLOY_DIR_IMAGE}/${SYNAIMG_DEPLOY_SUBDIR}/manifest.yaml"
 
 # Workaround for build error:
     if [ ! -d "${IMGDEPLOYDIR}" ]; then

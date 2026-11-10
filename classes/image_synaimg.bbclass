@@ -296,6 +296,7 @@ IMAGE_CMD:synaimg () {
 
 # Add emmc_part_list and emmc_image_list to the deployed image
     cp ${DEPLOY_DIR_IMAGE}/emmc_image_list ${DEPLOY_DIR_IMAGE}/emmc_part_list ${DEPLOY_DIR_IMAGE}/${SYNAIMG_DEPLOY_SUBDIR}
+    cp ${DEPLOY_DIR_IMAGE}/manifest.yaml ${DEPLOY_DIR_IMAGE}/${SYNAIMG_DEPLOY_SUBDIR}/manifest.yaml
 
     for i in ${subimg_list}; do
         subimg_name=`echo $mapping_list | grep -o "/${i}\(_[a|b]\)\?/[[:alnum:]_-]*" | head -1 | cut -d / -f3`
