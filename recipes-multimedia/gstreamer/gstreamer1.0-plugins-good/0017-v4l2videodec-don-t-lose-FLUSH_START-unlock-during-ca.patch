@@ -1,0 +1,151 @@
+From 8978ffde90a105faa43227ebb2d8fbe1cde4de35 Mon Sep 17 00:00:00 2001
+From: Milan Ivankovic <milan.ivankovic@rt-rk.com>
+Date: Wed, 11 Nov 2026 16:43:33 +0800
+Subject: [PATCH] v4l2videodec: don't lose FLUSH_START unlock during capture
+
+re-negotiation
+
+FLUSH_START is handled without the stream lock: gst_v4l2_object_unlock()
+sets the capture GstPoll flushing and then gst_pad_stop_task() waits for
+the processing task. If the processing task is concurrently re-negotiating
+the capture queue (dynamic resolution change), gst_buffer_pool_set_active()
+calls the v4l2 pool flush_stop(), which clears the GstPoll flushing state
+again. The unlock request is lost, the task blocks forever in
+gst_v4l2_buffer_pool_dqbuf() -> poll(), and the seeking thread deadlocks in
+gst_pad_stop_task(). Same can happen with gst_v4l2_object_unlock_stop() in
+handle_frame().
+
+The sink pad is marked flushing before the FLUSH_START handler runs, so
+re-check it after those operations and unlock again if needed.
+
+This patch also includes two upstream backports touching the same code:
+
+v4l2videodec: fix freeze race condition (Jonas Rebmann)
+Same lost-unlock problem for the stop/state-change case (self->active == FALSE).
+
+v4l2: fix memory leak for dyn resolution change (Qian Hu)
+Unref the previous input_state in set_format() when the format supports
+dynamic resolution change.
+
+Upstream-Status: Pending
+Upstream-Status: Backport [MR 7987, MR 9491]
+---
+ sys/v4l2/gstv4l2videodec.c | 60 ++++++++++++++++++++++++++++++++++----
+ 1 file changed, 54 insertions(+), 6 deletions(-)
+
+diff --git a/sys/v4l2/gstv4l2videodec.c b/sys/v4l2/gstv4l2videodec.c
+index ebf8a25..1bdbf3c 100644
+--- a/sys/v4l2/gstv4l2videodec.c
++++ b/sys/v4l2/gstv4l2videodec.c
+@@ -299,7 +299,7 @@ gst_v4l2_video_dec_set_format (GstVideoDecoder * decoder,
+   if (self->input_state && !dyn_resolution) {
+     if (compatible_caps (self, state->caps)) {
+       GST_DEBUG_OBJECT (self, "Compatible caps");
+-      goto done;
++      return TRUE;
+     }
+     gst_video_codec_state_unref (self->input_state);
+     self->input_state = NULL;
+@@ -338,13 +338,16 @@ gst_v4l2_video_dec_set_format (GstVideoDecoder * decoder,
+   if (!dyn_resolution)
+     ret = gst_v4l2_object_set_format (self->v4l2output, state->caps, &error);
+
+-  if (ret)
+-    self->input_state = gst_video_codec_state_ref (state);
+-  else
++  if (!ret) {
+     gst_v4l2_error (self, &error);
++    return FALSE;
++  }
+
+-done:
+-  return ret;
++  if (self->input_state)
++    gst_video_codec_state_unref (self->input_state);
++  self->input_state = gst_video_codec_state_ref (state);
++
++  return TRUE;
+ }
+
+ static gboolean
+@@ -786,6 +789,35 @@ gst_v4l2_video_dec_src_ch_handle (GstV4l2VideoDec * self)
+   gst_v4l2_object_stop (self->v4l2capture);
+ }
+
++/* A FLUSH_START is handled without the stream lock: it calls
++ * gst_v4l2_object_unlock() and then waits for the processing task in
++ * gst_pad_stop_task(). Any concurrent gst_v4l2_object_unlock_stop() or
++ * buffer pool activation (gst_buffer_pool_set_active() ends up in
++ * flush_stop()) clears the flushing state of the GstPoll again, so the unlock
++ * request is lost and the capture thread blocks in poll() forever. This is
++ * typically hit when seeking while a dynamic resolution change re-negotiates
++ * the capture queue. The pad is marked flushing before the FLUSH_START
++ * handler runs, so checking it after such operations is enough to restore
++ * the unlock request. */
++static gboolean
++gst_v4l2_video_dec_recheck_flushing (GstV4l2VideoDec * self)
++{
++  GstPad *sinkpad = GST_VIDEO_DECODER_SINK_PAD (self);
++  gboolean flushing;
++
++  GST_OBJECT_LOCK (sinkpad);
++  flushing = GST_PAD_IS_FLUSHING (sinkpad);
++  GST_OBJECT_UNLOCK (sinkpad);
++
++  if (G_UNLIKELY (flushing)) {
++    GST_DEBUG_OBJECT (self, "flush started concurrently, unlocking again");
++    gst_v4l2_object_unlock (self->v4l2output);
++    gst_v4l2_object_unlock (self->v4l2capture);
++  }
++
++  return flushing;
++}
++
+ static void
+ gst_v4l2_video_dec_loop (GstVideoDecoder * decoder)
+ {
+@@ -820,11 +852,24 @@ gst_v4l2_video_dec_loop (GstVideoDecoder * decoder)
+         GST_VIDEO_DECODER_STREAM_UNLOCK (decoder);
+         goto beach;
+       }
++
++      /*
++       * In case we are flushing or stopping the element, ensure the active
++       * state is reflected onto the newly create pool.
++       */
++      if (!g_atomic_int_get (&self->active))
++        gst_v4l2_object_unlock (self->v4l2capture);
+     }
+
+     /* just a safety, as introducing mistakes in negotiation seems rather
+      * easy.*/
+     g_return_if_fail (GST_V4L2_IS_ACTIVE (self->v4l2capture));
++
++    if (gst_v4l2_video_dec_recheck_flushing (self)) {
++      ret = GST_FLOW_FLUSHING;
++      GST_VIDEO_DECODER_STREAM_UNLOCK (decoder);
++      goto beach;
++    }
+   }
+   GST_VIDEO_DECODER_STREAM_UNLOCK (decoder);
+
+@@ -1037,6 +1082,8 @@ gst_v4l2_video_dec_handle_frame (GstVideoDecoder * decoder,
+     if (!gst_buffer_pool_set_active (pool, TRUE))
+       goto activate_failed;
+
++    gst_v4l2_video_dec_recheck_flushing (self);
++
+     GST_VIDEO_DECODER_STREAM_UNLOCK (decoder);
+     GST_LOG_OBJECT (decoder, "Passing buffer with system frame number %u",
+         processed ? frame->system_frame_number : 0);
+@@ -1052,6 +1099,7 @@ gst_v4l2_video_dec_handle_frame (GstVideoDecoder * decoder,
+         self->v4l2output->fmtdesc->flags & V4L2_FMT_FLAG_DYN_RESOLUTION) {
+       gst_v4l2_object_unlock_stop (self->v4l2capture);
+       self->wait_for_source_change = TRUE;
++      gst_v4l2_video_dec_recheck_flushing (self);
+     }
+   }
+
+--
+2.43.0
+

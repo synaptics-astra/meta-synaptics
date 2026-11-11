@@ -1,7 +1,7 @@
-From 897c7d2f7ff11da5262b53e7cf708a4f88b0003a Mon Sep 17 00:00:00 2001
+From b933028db9a5fafc97038106e6fc78357d3ba4f6 Mon Sep 17 00:00:00 2001
 From: "Hsia-Jun(Randy) Li" <randy.li@synaptics.com>
 Date: Wed, 20 Mar 2024 15:25:12 +0800
-Subject: [PATCH 09/16] v4l2: videodec: only copy the frame visual region
+Subject: [PATCH] v4l2: videodec: only copy the frame visual region
 
 Sometimes the hardware would need an extra memory space, it would
 be hard for a user to notice that.
@@ -12,13 +12,13 @@ CSMSSMART-599
 Upstream-Status: Pending
 Signed-off-by: Hsia-Jun(Randy) Li <randy.li@synaptics.com>
 ---
- .../sys/v4l2/gstv4l2bufferpool.c              | 30 +++++++++++++++++--
+ .../sys/v4l2/gstv4l2bufferpool.c              | 33 +++++++++++++++++--
  .../sys/v4l2/gstv4l2bufferpool.h              |  2 ++
- .../sys/v4l2/gstv4l2videodec.c                | 12 +++++++-
- 3 files changed, 41 insertions(+), 3 deletions(-)
+ .../sys/v4l2/gstv4l2videodec.c                | 12 ++++++-
+ 3 files changed, 44 insertions(+), 3 deletions(-)
 
 diff --git a/subprojects/gst-plugins-good/sys/v4l2/gstv4l2bufferpool.c b/subprojects/gst-plugins-good/sys/v4l2/gstv4l2bufferpool.c
-index 4a141bc067..6191a4a164 100644
+index 4a141bc067..2d8b61a3e7 100644
 --- a/subprojects/gst-plugins-good/sys/v4l2/gstv4l2bufferpool.c
 +++ b/subprojects/gst-plugins-good/sys/v4l2/gstv4l2bufferpool.c
 @@ -152,7 +152,7 @@ gst_v4l2_buffer_pool_copy_buffer (GstV4l2BufferPool * pool, GstBuffer * dest,
@@ -54,7 +54,7 @@ index 4a141bc067..6191a4a164 100644
    for (guint i = 0; i < GST_VIDEO_INFO_N_PLANES (&obj->info); i++) {
      GST_VIDEO_INFO_PLANE_OFFSET (&pool->caps_info, i) =
          GST_VIDEO_INFO_PLANE_OFFSET (&obj->info, i);
-@@ -2322,3 +2329,22 @@ gst_v4l2_buffer_pool_enable_resolution_change (GstV4l2BufferPool * pool)
+@@ -2322,3 +2329,25 @@ gst_v4l2_buffer_pool_enable_resolution_change (GstV4l2BufferPool * pool)
  {
    gst_v4l2_object_subscribe_event (pool->obj, V4L2_EVENT_SOURCE_CHANGE);
  }
@@ -64,7 +64,7 @@ index 4a141bc067..6191a4a164 100644
 +    GstQuery * query)
 +{
 +  const GstVideoFormatInfo *finfo = self->caps_info.finfo;
-+  GstBufferPool *pool;
++  GstBufferPool *pool = NULL;
 +  guint size, min, max;
 +
 +  if (finfo && (finfo->format == GST_VIDEO_FORMAT_UNKNOWN ||
@@ -75,6 +75,9 @@ index 4a141bc067..6191a4a164 100644
 +  if (!pool) {
 +    size = GST_VIDEO_INFO_SIZE (&self->frame_dst_info);
 +    gst_query_set_nth_allocation_pool (query, 0, NULL, size, min, max);
++  } else {
++    gst_object_unref(pool);
++    pool = NULL;
 +  }
 +}
 diff --git a/subprojects/gst-plugins-good/sys/v4l2/gstv4l2bufferpool.h b/subprojects/gst-plugins-good/sys/v4l2/gstv4l2bufferpool.h
@@ -125,6 +128,3 @@ index c7f39ddee2..be6942ad2e 100644
  
    if (GST_CLOCK_TIME_IS_VALID (self->v4l2capture->duration)) {
      latency = self->v4l2capture->min_buffers * self->v4l2capture->duration;
--- 
-2.17.1
-

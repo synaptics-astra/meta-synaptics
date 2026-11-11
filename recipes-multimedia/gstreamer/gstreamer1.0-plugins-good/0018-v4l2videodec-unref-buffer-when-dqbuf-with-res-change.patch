@@ -1,0 +1,42 @@
+From de459fe086affcf1ab3645e35fa5cbc0b97bb386 Mon Sep 17 00:00:00 2001
+From: ypeng <yanyan.peng@synaptics.com>
+Date: Tue, 3 Nov 2026 15:33:01 +0800
+Subject: [PATCH] v4l2videodec: unref buffer when dqbuf with res change or last
+ buf
+
+when gst_v4l2_buffer_pool_dqbuf got res change or last buf event,
+the fuction return done, but acquried buffer not used.
+while in gst_v4l2_video_dec_loop(),
+the beach section who handle res change and last buf
+also not release the acqured buffr.
+
+how issue is found :
+1. test application contiously fd leak. (lsof -p $pid)
+2. VmRss and VmSize increase continously (cat /proc/$pid/status)
+
+Upstream-Status: Pending
+Signed-off-by: ypeng <yanyan.peng@synaptics.com>
+---
+ subprojects/gst-plugins-good/sys/v4l2/gstv4l2videodec.c | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/subprojects/gst-plugins-good/sys/v4l2/gstv4l2videodec.c b/subprojects/gst-plugins-good/sys/v4l2/gstv4l2videodec.c
+index 1bdbf3cfd1..b4eb2f687e 100644
+--- a/subprojects/gst-plugins-good/sys/v4l2/gstv4l2videodec.c
++++ b/subprojects/gst-plugins-good/sys/v4l2/gstv4l2videodec.c
+@@ -979,6 +979,7 @@ gst_v4l2_video_dec_loop (GstVideoDecoder * decoder)
+
+ beach:
+   if (ret == GST_V4L2_FLOW_RESOLUTION_CHANGE) {
++    gst_buffer_replace (&buffer, NULL);
+     GST_VIDEO_DECODER_STREAM_LOCK (decoder);
+     self->draining = TRUE;
+     GST_VIDEO_DECODER_STREAM_UNLOCK (decoder);
+@@ -987,6 +988,7 @@ beach:
+   }
+
+   if (ret == GST_V4L2_FLOW_LAST_BUFFER) {
++    gst_buffer_replace (&buffer, NULL);
+     GST_VIDEO_DECODER_STREAM_LOCK (decoder);
+     if (self->draining) {
+       self->draining = FALSE;

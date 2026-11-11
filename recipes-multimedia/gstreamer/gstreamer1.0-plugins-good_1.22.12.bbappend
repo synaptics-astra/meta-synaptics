@@ -17,5 +17,7 @@ SRC_URI:append = " \
     file://0014-v4l2videodec-src_ch-resume.patch;striplevel=3 \
     file://0015-v4l2transform-force-256-Bytes-aligned-stride.patch;striplevel=3 \
     file://0016-v4l2bufferpool-actually-queue-back-the-empty-buffer-.patch;striplevel=3 \
+    file://0017-v4l2videodec-don-t-lose-FLUSH_START-unlock-during-ca.patch \
+    file://0018-v4l2videodec-unref-buffer-when-dqbuf-with-res-change.patch;striplevel=3 \
     "
 
