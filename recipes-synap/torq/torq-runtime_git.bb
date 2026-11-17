@@ -9,14 +9,14 @@ SRC_URI = " \
     git://github.com/google/googletest.git;branch=main;protocol=https;name=googletest;submodules=1;destsuffix=git/third_party/iree/third_party/googletest \
     git://github.com/dvidelabs/flatcc.git;branch=master;protocol=https;name=flatcc;submodules=1;destsuffix=git/third_party/iree/third_party/flatcc \
 "
-SRCREV_torq = "1e4bbce9e65667eb523bface27a00ced8549d671"
+SRCREV_torq = "b090bbd207da9182fc7a3edf751e08bd909c02f6"
 SRCREV_iree = "585aeccf0b7873983b38e5db8b28825c88699e65"
 SRCREV_benchmark = "99bdb2127d1fa1cff444bbefb814e105c7d20c45"
 SRCREV_googletest = "52204f78f94d7512df1f0f3bea1d47437a2c3a58"
 SRCREV_flatcc = "9362cd00f0007d8cbee7bff86e90fb4b6b227ff3"
 
 SRCREV_FORMAT = "torq"
-PV = "2.3.0+git${SRCPV}"
+PV = "2.3.1+git${SRCPV}"
 
 S = "${WORKDIR}/git"
 

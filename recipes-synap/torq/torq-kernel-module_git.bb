@@ -7,10 +7,10 @@ LIC_FILES_CHKSUM = "file://${WORKDIR}/COPYING;md5=6bc538ed5bd9a7fc9398086aedcd7e
 SRC_URI = "git://github.com/synaptics-torq/torq-compiler.git;protocol=https;branch=v2.3;name=torq_driver;submodules=1;subpath=runtime/torq_hw/hal/SL2610;destsuffix=git/runtime/torq_hw/hal/SL2610"
 SRC_URI += "file://COPYING"
 
-SRCREV_torq_driver = "1e4bbce9e65667eb523bface27a00ced8549d671"
+SRCREV_torq_driver = "b090bbd207da9182fc7a3edf751e08bd909c02f6"
 
 
-PV = "2.3.0+git${SRCPV}"
+PV = "2.3.1+git${SRCPV}"
 
 S = "${WORKDIR}/git/runtime/torq_hw/hal/SL2610"
 B = "${WORKDIR}/build"
