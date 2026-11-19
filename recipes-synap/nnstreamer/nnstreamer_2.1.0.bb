@@ -25,7 +25,7 @@ SRC_URI = "\
 SRC_URI += "file://0001-tflite-build-fix.patch"
 
 PV = "2.1.0+git${SRCPV}"
-SRCREV = "${AUTOREV}"
+SRCREV = "a08f3050abf0ed20c47829a02f26611c120ca797"
 
 S = "${WORKDIR}/git"
 
